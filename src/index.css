@@ -1,0 +1,123 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Emil-style stronger easings — built-in CSS curves are too weak */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-mirage text-amber/90 font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 18% -10%, rgba(224, 181, 131, 0.10) 0%, transparent 45%),
+      radial-gradient(circle at 90% 110%, rgba(224, 181, 131, 0.06) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  /* Subtle reduced-motion fallback — Emil's principle: gentler, not zero */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #16263A;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(224, 181, 131, 0.28);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(224, 181, 131, 0.45);
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-mirage-900/70 border border-amber/15 backdrop-blur-sm rounded-2xl;
+  }
+
+  .input-base {
+    @apply w-full bg-mirage-800/60 border border-amber/20 rounded-xl px-4 py-3
+           text-amber placeholder:text-amber/40
+           focus:outline-none focus:border-amber focus:ring-2 focus:ring-amber/25
+           transition-[border-color,box-shadow] duration-150 ease-out-expo;
+  }
+
+  /* Primary button — Emil: scale(0.97) on press, transition specific props, ease-out */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2
+           bg-amber text-mirage font-semibold rounded-xl px-5 py-3
+           hover:bg-amber-300 hover:shadow-glow
+           active:scale-[0.97]
+           transition-[transform,background-color,box-shadow] duration-150 ease-out-expo
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2
+           bg-transparent text-amber border border-amber/30 font-medium rounded-xl px-5 py-3
+           hover:border-amber hover:bg-amber/10
+           active:scale-[0.97]
+           transition-[transform,border-color,background-color] duration-150 ease-out-expo
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center
+           text-amber/50 rounded-lg p-2
+           hover:text-red-300 hover:bg-red-400/10
+           active:scale-[0.94]
+           transition-[transform,color,background-color] duration-150 ease-out-expo;
+  }
+}
+
+@layer utilities {
+  /* Origin-aware popovers: scale from trigger, not center */
+  .origin-top-right { transform-origin: top right; }
+
+  /* Stagger entrance for list items — short delays so it never blocks UX */
+  .stagger-enter {
+    opacity: 0;
+    transform: translateY(6px);
+    animation: stagger-in 280ms var(--ease-out) forwards;
+  }
+  @keyframes stagger-in {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Popover entrance — never from scale(0); start at 0.96 with opacity */
+  .popover-enter {
+    transform-origin: top right;
+    animation: popover-in 160ms var(--ease-out);
+  }
+  @keyframes popover-in {
+    from { opacity: 0; transform: scale(0.96) translateY(-2px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* Mount-driven fade-in — used on conditionally rendered elements */
+  .fade-in-down {
+    animation: fade-in-down 160ms var(--ease-out);
+  }
+  @keyframes fade-in-down {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}

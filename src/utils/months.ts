@@ -1,0 +1,37 @@
+/* Month key format: 'YYYY-MM' — sortable lexically, locale-independent */
+export type MonthKey = string
+
+export const monthKey = (d: Date): MonthKey =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
+export const currentMonthKey = (): MonthKey => monthKey(new Date())
+
+const parseMonthKey = (key: MonthKey): { year: number; month: number } => {
+  const [y, m] = key.split('-').map(Number)
+  return { year: y, month: m }
+}
+
+export const shiftMonthKey = (key: MonthKey, delta: number): MonthKey => {
+  const { year, month } = parseMonthKey(key)
+  /* Date constructor: month is 0-indexed; (month - 1 + delta) handles wraparound */
+  const d = new Date(year, month - 1 + delta, 1)
+  return monthKey(d)
+}
+
+export const nextMonthKey = (key: MonthKey): MonthKey => shiftMonthKey(key, 1)
+export const prevMonthKey = (key: MonthKey): MonthKey => shiftMonthKey(key, -1)
+
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+})
+
+export const formatMonthLabel = (key: MonthKey): string => {
+  const { year, month } = parseMonthKey(key)
+  return monthFormatter.format(new Date(year, month - 1, 1))
+}
+
+/* Extract the month key from a transaction — falls back to createdAt for legacy records */
+export const getTransactionMonth = (
+  tx: { month?: string; createdAt: string },
+): MonthKey => tx.month ?? monthKey(new Date(tx.createdAt))
