@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { MobileNav } from './components/MobileNav'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { DashboardView } from './views/DashboardView'
@@ -115,7 +116,8 @@ export default function App() {
           onNewExpense={newExpense}
         />
 
-        <div className="flex-1 overflow-y-auto px-10 pt-8 pb-14">
+        {/* pb leaves room for the fixed bottom nav on mobile */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-28 lg:pb-14">
           {view === 'dashboard' && (
             <DashboardView
               expenses={expensesForSelectedMonth}
@@ -167,6 +169,8 @@ export default function App() {
           )}
         </div>
       </main>
+
+      <MobileNav view={view} onNavigate={setView} />
     </div>
   )
 }

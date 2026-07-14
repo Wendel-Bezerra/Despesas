@@ -42,8 +42,9 @@
     @apply bg-white border border-line rounded-2xl;
   }
 
+  /* 16px on mobile — anything smaller makes iOS Safari zoom in on focus. */
   .field {
-    @apply w-full border border-line-strong rounded-[10px] px-[13px] py-[11px] text-sm
+    @apply w-full border border-line-strong rounded-[10px] px-[13px] py-[11px] text-base sm:text-sm
            bg-[#fafaf8] transition-colors duration-150 focus:border-night;
   }
 

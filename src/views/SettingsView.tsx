@@ -49,7 +49,7 @@ export function SettingsView({
           e.preventDefault()
           submit()
         }}
-        className="card p-[26px]"
+        className="card p-5 sm:p-[26px]"
       >
         <h3 className="font-display text-[17px] font-semibold">Renda mensal</h3>
         <p className="text-[13.5px] text-[#797e88] mt-1.5 mb-5">
@@ -97,7 +97,7 @@ export function SettingsView({
         </div>
       </form>
 
-      <div className="card p-[26px] mt-4">
+      <div className="card p-5 sm:p-[26px] mt-4">
         <h3 className="font-display text-[17px] font-semibold">Seus dados</h3>
         <p className="text-[13.5px] text-[#797e88] mt-1.5 mb-5">
           Tudo fica salvo apenas no seu navegador (localStorage). Exporte para ter uma cópia.
@@ -111,7 +111,7 @@ export function SettingsView({
         </div>
       </div>
 
-      <div className="card p-[26px] mt-4">
+      <div className="card p-5 sm:p-[26px] mt-4">
         <h3 className="font-display text-[17px] font-semibold mb-3.5">Legenda de cores</h3>
         <div className="flex flex-col gap-3">
           {[

@@ -1,13 +1,6 @@
+import { NAV_ITEMS } from './nav'
 import { formatCurrencyShort } from '../utils/format'
 import type { View } from '../types'
-
-const NAV: Array<{ key: View; label: string; icon: string }> = [
-  { key: 'dashboard', label: 'Resumo', icon: '▣' },
-  { key: 'despesas', label: 'Despesas', icon: '−' },
-  { key: 'investimentos', label: 'Investimentos', icon: '▲' },
-  { key: 'relatorios', label: 'Relatórios', icon: '≡' },
-  { key: 'ajustes', label: 'Ajustes', icon: '⚙' },
-]
 
 interface Props {
   view: View
@@ -16,9 +9,10 @@ interface Props {
   balance: number
 }
 
+/* Desktop navigation. Below `lg` this is replaced by <MobileNav />. */
 export function Sidebar({ view, onNavigate, salary, balance }: Props) {
   return (
-    <aside className="w-64 flex-none bg-panel border-r border-[#e9e8e2] flex flex-col px-[18px] py-[26px] sticky top-0 h-screen">
+    <aside className="hidden lg:flex w-64 flex-none bg-panel border-r border-[#e9e8e2] flex-col px-[18px] py-[26px] sticky top-0 h-screen">
       <div className="flex items-center gap-[11px] px-2 pb-1">
         <svg viewBox="0 0 100 100" className="w-[34px] h-[34px] flex-none">
           <rect width="100" height="100" rx="24" fill="#12161c" />
@@ -37,7 +31,7 @@ export function Sidebar({ view, onNavigate, salary, balance }: Props) {
       </div>
 
       <nav className="flex flex-col gap-[3px] mt-[30px]">
-        {NAV.map((item) => {
+        {NAV_ITEMS.map((item) => {
           const active = view === item.key
           return (
             <button

@@ -61,8 +61,8 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
   }
 
   return (
-    <div className="flex flex-col gap-[22px] max-w-[1120px] animate-fade-up">
-      <div className="grid grid-cols-3 gap-4">
+    <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           label="Total investido"
           value={formatCurrencyShort(totalInvested)}
@@ -83,8 +83,8 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
         />
       </div>
 
-      <div className="grid grid-cols-[1fr_1.2fr] gap-4 items-start">
-        <div className="card p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-4 items-start">
+        <div className="card p-5 sm:p-6">
           <h3 className="card-title mb-1">Distribuição da carteira</h3>
           <p className="text-[12.5px] text-[#8a8f99] mb-4">% investido em cada projeto</p>
 
@@ -138,21 +138,21 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
               e.preventDefault()
               submit()
             }}
-            className="card p-6"
+            className="card p-5 sm:p-6"
           >
             <h3 className="card-title mb-4">Novo investimento</h3>
 
-            <div className="flex gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Nome do projeto"
-                className="field flex-[1.4] focus:border-money-invest"
+                className="field sm:flex-[1.4] focus:border-money-invest"
               />
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="field flex-1 cursor-pointer text-[13.5px]"
+                className="field sm:flex-1 cursor-pointer text-[13.5px]"
               >
                 {INVESTMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -162,7 +162,7 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
               </select>
             </div>
 
-            <div className="flex gap-2.5 mt-[11px]">
+            <div className="flex flex-col sm:flex-row gap-2.5 mt-[11px]">
               <input
                 type="number"
                 step="0.01"
@@ -170,7 +170,7 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="Valor aplicado (R$)"
-                className="field flex-[1.4] focus:border-money-invest"
+                className="field sm:flex-[1.4] focus:border-money-invest"
               />
               <input
                 type="number"
@@ -179,7 +179,7 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
                 placeholder="% ao mês"
-                className="field flex-1 focus:border-money-invest"
+                className="field sm:flex-1 focus:border-money-invest"
               />
             </div>
 
@@ -194,8 +194,8 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
             </button>
           </form>
 
-          <div className="card px-6 pt-2 pb-3">
-            <div className="flex items-center justify-between py-4 border-b border-[#f1f0ea]">
+          <div className="card px-5 sm:px-6 pt-2 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
               <h3 className="card-title">Carteira</h3>
               <ExportButton items={investments} filenamePrefix="investimentos" />
             </div>
@@ -228,31 +228,25 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
                         {yields > 0 ? ` · ${formatCurrency(yields)} recebidos` : ''}
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="flex flex-col items-end gap-0.5 text-right">
                       <div className="font-display font-semibold text-[14.5px]">
                         {formatCurrencyShort(i.amount)}
                       </div>
-                      <div className="mt-0.5">
-                        {monthly > 0 ? (
-                          <span className="text-xs text-money-in font-semibold">
-                            +{formatCurrency(monthly)}/mês
-                          </span>
-                        ) : (
-                          <YieldInput onAdd={(v) => onAddYield(i.id, v)} />
-                        )}
-                      </div>
+                      {monthly > 0 && (
+                        <span className="text-xs text-money-in font-semibold">
+                          +{formatCurrency(monthly)}/mês
+                        </span>
+                      )}
+                      <YieldInput onAdd={(v) => onAddYield(i.id, v)} />
                     </div>
-                    {monthly > 0 && (
-                      <div className="w-[92px] text-right">
-                        <YieldInput onAdd={(v) => onAddYield(i.id, v)} />
-                      </div>
-                    )}
                     <button
                       type="button"
                       onClick={() => onRemove(i.id)}
                       title="Remover"
-                      className="text-[#c4c3bc] hover:text-money-out text-[17px] leading-none px-1 py-0.5
-                                 opacity-0 group-hover:opacity-100 focus:opacity-100
+                      aria-label={`Remover ${i.description || i.type}`}
+                      /* Always visible on touch — there is no hover to reveal it. */
+                      className="text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
+                                 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100
                                  transition-all duration-150"
                     >
                       ×

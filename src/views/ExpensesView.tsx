@@ -73,14 +73,14 @@ export function ExpensesView({
   }
 
   return (
-    <div className="grid grid-cols-[340px_1fr] gap-4 max-w-[1120px] items-start animate-fade-up">
+    <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 max-w-[1120px] items-start animate-fade-up">
       {isMonthOpen ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()
             submit()
           }}
-          className="card p-6 sticky top-0"
+          className="card p-5 sm:p-6 lg:sticky lg:top-0"
         >
           <h3 className="card-title mb-[18px]">Adicionar despesa</h3>
 
@@ -160,7 +160,7 @@ export function ExpensesView({
           </button>
         </form>
       ) : (
-        <div className="card p-6 sticky top-0">
+        <div className="card p-5 sm:p-6 lg:sticky lg:top-0">
           <h3 className="card-title">Mês fechado</h3>
           <p className="text-[13.5px] text-[#797e88] mt-1.5 capitalize">
             {formatMonthLabel(selectedMonth)} já foi fechado.
@@ -180,8 +180,8 @@ export function ExpensesView({
         </div>
       )}
 
-      <div className="card px-6 pt-2 pb-3">
-        <div className="flex items-center justify-between py-4 border-b border-[#f1f0ea]">
+      <div className="card px-5 sm:px-6 pt-2 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
           <h3 className="card-title">
             Histórico · {expenses.length} {expenses.length === 1 ? 'lançamento' : 'lançamentos'}
           </h3>
@@ -231,8 +231,10 @@ export function ExpensesView({
                   type="button"
                   onClick={() => onRemove(t.id)}
                   title="Remover"
-                  className="text-[#c4c3bc] hover:text-money-out text-[17px] leading-none px-1 py-0.5
-                             opacity-0 group-hover:opacity-100 focus:opacity-100
+                  aria-label={`Remover ${t.description || cat.label}`}
+                  /* Always visible on touch — there is no hover to reveal it. */
+                  className="text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
+                             lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100
                              transition-all duration-150"
                 >
                   ×

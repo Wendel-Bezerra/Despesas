@@ -57,7 +57,7 @@ export function ReportsView({
 
   return (
     <div className="flex flex-col gap-4 max-w-[1120px] animate-fade-up">
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-money-in-soft border border-money-in-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#3b7a5a] font-medium">Entrou</div>
           <div className="stat-value text-[26px] text-money-in mt-2.5">
@@ -78,8 +78,8 @@ export function ReportsView({
         </div>
       </div>
 
-      <div className="card p-6">
-        <div className="flex items-center justify-between mb-5">
+      <div className="card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h3 className="card-title">Gastos por categoria</h3>
           <ExportButton items={expensesForMonth} filenamePrefix={`relatorio-${selectedMonth}`} />
         </div>
@@ -111,7 +111,7 @@ export function ReportsView({
         )}
       </div>
 
-      <div className="card p-6">
+      <div className="card p-5 sm:p-6">
         <div className="flex items-baseline justify-between mb-1.5">
           <h3 className="card-title">Evolução dos gastos</h3>
           <span className="text-[12.5px] text-[#8a8f99]">últimos {TREND_MONTHS} meses</span>
@@ -123,13 +123,13 @@ export function ReportsView({
             subtitle="A evolução aparece conforme você registra despesas ao longo dos meses."
           />
         ) : (
-          <div className="flex items-end gap-4 h-[180px] pt-5">
+          <div className="flex items-end gap-1.5 sm:gap-4 h-[180px] pt-5">
             {trend.map((m) => (
               <div
                 key={m.key}
-                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
+                className="flex-1 min-w-0 flex flex-col items-center gap-2 h-full justify-end"
               >
-                <span className="text-[11.5px] text-ink-muted font-semibold">
+                <span className="text-[10px] sm:text-[11.5px] text-ink-muted font-semibold whitespace-nowrap">
                   {m.value > 0 ? formatCurrencyShort(m.value) : '—'}
                 </span>
                 <div

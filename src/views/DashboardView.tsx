@@ -44,8 +44,8 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
   const expenseShare = salary > 0 ? (totalExpenses / salary) * 100 : 0
 
   return (
-    <div className="flex flex-col gap-[22px] max-w-[1120px] animate-fade-up">
-      <div className="grid grid-cols-4 gap-4">
+    <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           label="Saldo livre"
           value={formatCurrencyShort(balance)}
@@ -87,8 +87,8 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
         />
       </div>
 
-      <div className="grid grid-cols-[1.15fr_1fr] gap-4">
-        <div className="card p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-4">
+        <div className="card p-5 sm:p-6">
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="card-title">Para onde vai o dinheiro</h3>
             <span className="text-[12.5px] text-[#8a8f99]">este mês</span>
@@ -100,7 +100,7 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
               subtitle="Registre um gasto para ver a distribuição."
             />
           ) : (
-            <div className="flex items-center gap-7 mt-3.5">
+            <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-7 mt-3.5">
               <Donut
                 slices={legend.map((c) => ({ value: c.amount, color: c.color }))}
                 size={172}
@@ -109,7 +109,7 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
                 value={formatCurrencyShort(totalExpenses)}
                 valueColor="#e0554c"
               />
-              <div className="flex-1 flex flex-col gap-[11px]">
+              <div className="w-full sm:flex-1 flex flex-col gap-[11px]">
                 {legend.map((c) => (
                   <div key={c.key} className="flex items-center gap-2.5">
                     <span
@@ -128,7 +128,7 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
           )}
         </div>
 
-        <div className="card p-6 flex flex-col">
+        <div className="card p-5 sm:p-6 flex flex-col">
           <div className="flex items-baseline justify-between mb-3.5">
             <h3 className="card-title">Movimentações recentes</h3>
             <button
