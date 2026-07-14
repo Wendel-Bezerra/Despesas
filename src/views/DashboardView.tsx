@@ -5,7 +5,7 @@ import { EmptyState } from '../components/EmptyState'
 import { categoryBreakdown } from '../utils/breakdown'
 import { categoryForType } from '../utils/categories'
 import { monthlyReturn } from '../utils/investments'
-import { sumAmount, sumTotalValue, getTotalValue } from '../utils/totals'
+import { sumTotalValue, getTotalValue } from '../utils/totals'
 import {
   formatCurrencyShort,
   formatDateShort,
@@ -33,7 +33,8 @@ export function DashboardView({
   onNavigate,
 }: Props) {
   const totalExpenses = useMemo(() => sumTotalValue(expenses), [expenses])
-  const totalInvested = useMemo(() => sumAmount(investments), [investments])
+  /* Principal + rendimentos recebidos. */
+  const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
     () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
     [investments],

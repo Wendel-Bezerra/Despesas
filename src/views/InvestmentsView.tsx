@@ -5,7 +5,7 @@ import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { YieldInput } from '../components/YieldInput'
 import { INVESTMENT_TYPES, investmentColor, monthlyReturn } from '../utils/investments'
-import { getYieldTotal, sumAmount } from '../utils/totals'
+import { getTotalValue, getYieldTotal, sumTotalValue } from '../utils/totals'
 import {
   formatMonthLabel,
   formatMonthShort,
@@ -49,7 +49,8 @@ export function InvestmentsView({
   const [amount, setAmount] = useState('')
   const [rate, setRate] = useState('')
 
-  const totalInvested = useMemo(() => sumAmount(investments), [investments])
+  /* Principal + rendimentos recebidos — o que a carteira vale hoje. */
+  const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
     () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
     [investments],
@@ -85,7 +86,7 @@ export function InvestmentsView({
         <StatCard
           label="Saldo investido"
           value={formatCurrencyShort(totalInvested)}
-          sub={`acumulado até ${formatMonthLabel(selectedMonth)}`}
+          sub={`aplicado + rendimentos, até ${formatMonthLabel(selectedMonth)}`}
           valueColor="#4f7ce6"
           tag="acumulado"
           tagColor="#4f7ce6"
@@ -106,7 +107,7 @@ export function InvestmentsView({
         <StatCard
           label="Rendimentos recebidos"
           value={formatCurrency(realised)}
-          sub="lançados por você"
+          sub="já somados ao saldo investido"
           valueColor="#1b1e24"
         />
       </div>
@@ -126,7 +127,7 @@ export function InvestmentsView({
               <div className="mx-auto w-fit">
                 <Donut
                   slices={investments.map((i) => ({
-                    value: i.amount,
+                    value: getTotalValue(i),
                     color: investmentColor(i.type),
                   }))}
                   size={190}
@@ -148,10 +149,12 @@ export function InvestmentsView({
                       {i.description || i.type}
                     </span>
                     <span className="text-[13px] text-ink-muted">
-                      {formatPercent(totalInvested > 0 ? (i.amount / totalInvested) * 100 : 0)}
+                      {formatPercent(
+                        totalInvested > 0 ? (getTotalValue(i) / totalInvested) * 100 : 0,
+                      )}
                     </span>
                     <span className="text-[13.5px] font-semibold min-w-[82px] text-right">
-                      {formatCurrencyShort(i.amount)}
+                      {formatCurrencyShort(getTotalValue(i))}
                     </span>
                   </div>
                 ))}
@@ -286,8 +289,9 @@ export function InvestmentsView({
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-0.5 text-right">
+                      {/* Valor atual: aplicado + rendimentos recebidos. */}
                       <div className="font-display font-semibold text-[14.5px]">
-                        {formatCurrencyShort(i.amount)}
+                        {formatCurrencyShort(getTotalValue(i))}
                       </div>
                       {monthly > 0 && (
                         <span className="text-xs text-money-in font-semibold">

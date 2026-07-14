@@ -106,7 +106,7 @@ export function SettingsView({
           <div>
             <div className="text-[12.5px] text-[#3a5aa8]">Saldo investido</div>
             <div className="text-xs text-[#3a5aa8]/70 mt-0.5">
-              Acumulado até aqui · {formatCurrencyShort(investedThisMonth)} aplicado neste mês
+              Aplicado + rendimentos · {formatCurrencyShort(investedThisMonth)} aplicado neste mês
             </div>
           </div>
           <span className="font-display font-semibold text-[22px] text-money-invest">

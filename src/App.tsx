@@ -80,11 +80,12 @@ export default function App() {
   const isMonthOpen = selectedMonth === activeMonth
 
   const totalExpenses = sumTotalValue(expensesForSelectedMonth)
+  /* Principal only — the yields never came out of the salary. */
   const investedThisMonth = sumAmount(investmentsForSelectedMonth)
   /* The salary pays for what you spent AND what you put away. */
   const balance = salary - totalExpenses - investedThisMonth
-  /* Accumulated invested balance — grows every month you apply more. */
-  const investedToDate = sumAmount(investmentsToDate)
+  /* Accumulated invested balance: principal + yields, growing every month. */
+  const investedToDate = sumTotalValue(investmentsToDate)
 
   /* New records are stamped with the open month so they stay grouped after it closes. */
   const addTransaction = (t: Transaction) => {
