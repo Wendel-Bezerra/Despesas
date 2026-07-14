@@ -1,11 +1,13 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run *)",
-      "PowerShell(Get-NetTCPConnection *)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/)",
-      "Bash(curl -s \"http://localhost:5173/src/index.css?direct\")",
-      "Bash(npx tsc *)"
+      "PowerShell(git clone *)",
+      "PowerShell(npm install *)",
+      "PowerShell(npm run *)",
+      "PowerShell(try { $r = Invoke-WebRequest -Uri \"http://localhost:5173/\" -UseBasicParsing -TimeoutSec 10; \"HTTP $\\($r.StatusCode\\)\"; $r.Content } catch { \"FALHOU: $_\" })",
+      "PowerShell(Get-ChildItem -Force -Directory -Recurse -Depth 2 -Path \"C:\\\\Users\\\\wendel.bezerra\\\\Documents\", \"C:\\\\Users\\\\wendel.bezerra\\\\Downloads\", \"C:\\\\Users\\\\wendel.bezerra\\\\Desktop\" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'despesa|controle' } | Select-Object FullName, LastWriteTime | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem -Force -Recurse \"C:\\\\Users\\\\wendel.bezerra\\\\Documents\\\\Finanças\\\\src\" | Select-Object @{n='Rel';e={$_.FullName.Replace\\(\"C:\\\\Users\\\\wendel.bezerra\\\\Documents\\\\Finanças\\\\\",\"\"\\)}}, Length | Format-Table -AutoSize)",
+      "PowerShell(git *)"
     ]
   }
 }
