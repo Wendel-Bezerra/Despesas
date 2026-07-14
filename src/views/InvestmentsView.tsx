@@ -5,7 +5,13 @@ import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { YieldInput } from '../components/YieldInput'
 import { INVESTMENT_TYPES, investmentColor, monthlyReturn } from '../utils/investments'
-import { getYieldTotal } from '../utils/totals'
+import { getYieldTotal, sumAmount } from '../utils/totals'
+import {
+  formatMonthLabel,
+  formatMonthShort,
+  getTransactionMonth,
+  type MonthKey,
+} from '../utils/months'
 import {
   formatCurrency,
   formatCurrencyShort,
@@ -15,22 +21,35 @@ import {
 import type { Transaction } from '../types'
 
 interface Props {
+  /* Everything applied up to and including the selected month — the carteira carries over. */
   investments: Transaction[]
+  investedThisMonth: number
+  selectedMonth: MonthKey
+  activeMonth: MonthKey
+  isMonthOpen: boolean
   onAdd: (investment: Transaction) => void
   onRemove: (id: string) => void
   onAddYield: (id: string, amount: number) => void
+  onGoToActiveMonth: () => void
 }
 
-export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Props) {
+export function InvestmentsView({
+  investments,
+  investedThisMonth,
+  selectedMonth,
+  activeMonth,
+  isMonthOpen,
+  onAdd,
+  onRemove,
+  onAddYield,
+  onGoToActiveMonth,
+}: Props) {
   const [name, setName] = useState('')
   const [type, setType] = useState<string>(INVESTMENT_TYPES[0])
   const [amount, setAmount] = useState('')
   const [rate, setRate] = useState('')
 
-  const totalInvested = useMemo(
-    () => investments.reduce((s, i) => s + i.amount, 0),
-    [investments],
-  )
+  const totalInvested = useMemo(() => sumAmount(investments), [investments])
   const projected = useMemo(
     () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
     [investments],
@@ -62,12 +81,21 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
 
   return (
     <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          label="Total investido"
+          label="Saldo investido"
           value={formatCurrencyShort(totalInvested)}
-          sub={`${investments.length} ${investments.length === 1 ? 'projeto' : 'projetos'}`}
+          sub={`acumulado até ${formatMonthLabel(selectedMonth)}`}
           valueColor="#4f7ce6"
+          tag="acumulado"
+          tagColor="#4f7ce6"
+          tagBg="#eaf0fc"
+        />
+        <StatCard
+          label={`Aplicado em ${formatMonthShort(selectedMonth)}`}
+          value={formatCurrencyShort(investedThisMonth)}
+          sub="descontado do salário do mês"
+          valueColor="#1b1e24"
         />
         <StatCard
           label="Rendimento estimado"
@@ -103,7 +131,7 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
                   }))}
                   size={190}
                   inset={28}
-                  caption="Total investido"
+                  caption="Saldo investido"
                   value={formatCurrencyShort(totalInvested)}
                   valueColor="#4f7ce6"
                 />
@@ -133,6 +161,26 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
         </div>
 
         <div className="flex flex-col gap-4">
+          {!isMonthOpen ? (
+            <div className="card p-5 sm:p-6">
+              <h3 className="card-title">Mês fechado</h3>
+              <p className="text-[13.5px] text-[#797e88] mt-1.5 capitalize">
+                {formatMonthLabel(selectedMonth)} já foi fechado.
+              </p>
+              <p className="text-[13px] text-ink-faint mt-3">
+                Novos aportes saem do salário do mês aberto. Você ainda pode consultar a carteira
+                acumulada até aqui.
+              </p>
+              <button
+                type="button"
+                onClick={onGoToActiveMonth}
+                className="w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+                           text-sm font-semibold transition-colors duration-150 capitalize"
+              >
+                Ir para {formatMonthLabel(activeMonth)}
+              </button>
+            </div>
+          ) : (
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -140,7 +188,10 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
             }}
             className="card p-5 sm:p-6"
           >
-            <h3 className="card-title mb-4">Novo investimento</h3>
+            <h3 className="card-title mb-1">Novo investimento</h3>
+            <p className="text-[12.5px] text-[#8a8f99] mb-4 capitalize">
+              Sai do salário de {formatMonthLabel(activeMonth)}
+            </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input
@@ -193,17 +244,22 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
               Adicionar à carteira
             </button>
           </form>
+          )}
 
           <div className="card px-5 sm:px-6 pt-2 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
-              <h3 className="card-title">Carteira</h3>
+              <h3 className="card-title">Carteira acumulada</h3>
               <ExportButton items={investments} filenamePrefix="investimentos" />
             </div>
 
             {investments.length === 0 ? (
               <EmptyState
                 title="Nenhum investimento registrado"
-                subtitle="Use o formulário acima para adicionar o primeiro."
+                subtitle={
+                  isMonthOpen
+                    ? 'Use o formulário acima para adicionar o primeiro.'
+                    : 'Nada aplicado até este mês.'
+                }
               />
             ) : (
               investments.map((i) => {
@@ -224,6 +280,7 @@ export function InvestmentsView({ investments, onAdd, onRemove, onAddYield }: Pr
                       </div>
                       <div className="text-xs text-ink-faint mt-0.5">
                         {i.type}
+                        {` · ${formatMonthShort(getTransactionMonth(i))}`}
                         {i.rate ? ` · ${formatRate(i.rate)} ao mês` : ''}
                         {yields > 0 ? ` · ${formatCurrency(yields)} recebidos` : ''}
                       </div>

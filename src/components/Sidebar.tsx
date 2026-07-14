@@ -7,10 +7,11 @@ interface Props {
   onNavigate: (view: View) => void
   salary: number
   balance: number
+  invested: number
 }
 
 /* Desktop navigation. Below `lg` this is replaced by <MobileNav />. */
-export function Sidebar({ view, onNavigate, salary, balance }: Props) {
+export function Sidebar({ view, onNavigate, salary, balance, invested }: Props) {
   return (
     <aside className="hidden lg:flex w-64 flex-none bg-panel border-r border-[#e9e8e2] flex-col px-[18px] py-[26px] sticky top-0 h-screen">
       <div className="flex items-center gap-[11px] px-2 pb-1">
@@ -64,14 +65,22 @@ export function Sidebar({ view, onNavigate, salary, balance }: Props) {
           {formatCurrencyShort(salary)}
         </div>
         <div className="h-px bg-night-soft my-[13px]" />
-        <div className="flex justify-between text-[12.5px] text-[#aeb4be]">
-          <span>Livre p/ gastar</span>
-          <span
-            className="font-semibold"
-            style={{ color: balance >= 0 ? '#4ade80' : '#ff8a80' }}
-          >
-            {formatCurrencyShort(balance)}
-          </span>
+        <div className="flex flex-col gap-2">
+          <div className="flex justify-between text-[12.5px] text-[#aeb4be]">
+            <span>Livre p/ gastar</span>
+            <span
+              className="font-semibold"
+              style={{ color: balance >= 0 ? '#4ade80' : '#ff8a80' }}
+            >
+              {formatCurrencyShort(balance)}
+            </span>
+          </div>
+          <div className="flex justify-between text-[12.5px] text-[#aeb4be]">
+            <span>Investido</span>
+            <span className="font-semibold text-[#7ea6f5]">
+              {formatCurrencyShort(invested)}
+            </span>
+          </div>
         </div>
       </div>
     </aside>

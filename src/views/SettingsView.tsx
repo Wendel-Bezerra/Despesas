@@ -7,6 +7,8 @@ import type { Transaction } from '../types'
 interface Props {
   salary: number
   balance: number
+  investedThisMonth: number
+  investedToDate: number
   selectedMonth: MonthKey
   allTransactions: Transaction[]
   onSaveSalary: (value: number) => void
@@ -15,6 +17,8 @@ interface Props {
 export function SettingsView({
   salary,
   balance,
+  investedThisMonth,
+  investedToDate,
   selectedMonth,
   allTransactions,
   onSaveSalary,
@@ -83,9 +87,11 @@ export function SettingsView({
 
         <div className="mt-6 px-[18px] py-4 bg-[#f7f7f4] rounded-xl flex justify-between items-center">
           <div>
-            <div className="text-[12.5px] text-ink-muted">Saldo livre depois das despesas</div>
+            <div className="text-[12.5px] text-ink-muted">
+              Saldo livre depois das despesas e aportes
+            </div>
             <div className="text-xs text-ink-faint mt-0.5 capitalize">
-              Renda − despesas de {formatMonthLabel(selectedMonth)}
+              Renda − despesas − investimentos de {formatMonthLabel(selectedMonth)}
             </div>
           </div>
           <span
@@ -93,6 +99,18 @@ export function SettingsView({
             style={{ color: balance >= 0 ? '#1f9d5f' : '#e0554c' }}
           >
             {formatCurrencyShort(balance)}
+          </span>
+        </div>
+
+        <div className="mt-2.5 px-[18px] py-4 bg-money-invest-soft rounded-xl flex justify-between items-center">
+          <div>
+            <div className="text-[12.5px] text-[#3a5aa8]">Saldo investido</div>
+            <div className="text-xs text-[#3a5aa8]/70 mt-0.5">
+              Acumulado até aqui · {formatCurrencyShort(investedThisMonth)} aplicado neste mês
+            </div>
+          </div>
+          <span className="font-display font-semibold text-[22px] text-money-invest">
+            {formatCurrencyShort(investedToDate)}
           </span>
         </div>
       </form>

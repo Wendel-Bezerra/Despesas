@@ -8,7 +8,7 @@ import { InvestmentsView } from './views/InvestmentsView'
 import { ReportsView } from './views/ReportsView'
 import { SettingsView } from './views/SettingsView'
 import { useLocalStorage } from './hooks/useLocalStorage'
-import { sumTotalValue } from './utils/totals'
+import { sumAmount, sumTotalValue } from './utils/totals'
 import {
   currentMonthKey,
   getTransactionMonth,
@@ -59,19 +59,36 @@ export default function App() {
     [transactions],
   )
 
-  /* Expenses belong to a month; investments are cumulative. */
+  /* Both kinds belong to the month whose salary paid for them. */
   const expensesForSelectedMonth = useMemo(
     () => expenses.filter((t) => getTransactionMonth(t) === selectedMonth),
     [expenses, selectedMonth],
   )
 
-  const isMonthOpen = selectedMonth === activeMonth
-  const balance = salary - sumTotalValue(expensesForSelectedMonth)
+  /* Applied in this month — comes out of this month's salary. */
+  const investmentsForSelectedMonth = useMemo(
+    () => investments.filter((t) => getTransactionMonth(t) === selectedMonth),
+    [investments, selectedMonth],
+  )
 
-  /* New expenses are stamped with the open month so they stay grouped after it closes. */
+  /* Everything applied up to and including this month — the carteira carries over. */
+  const investmentsToDate = useMemo(
+    () => investments.filter((t) => getTransactionMonth(t) <= selectedMonth),
+    [investments, selectedMonth],
+  )
+
+  const isMonthOpen = selectedMonth === activeMonth
+
+  const totalExpenses = sumTotalValue(expensesForSelectedMonth)
+  const investedThisMonth = sumAmount(investmentsForSelectedMonth)
+  /* The salary pays for what you spent AND what you put away. */
+  const balance = salary - totalExpenses - investedThisMonth
+  /* Accumulated invested balance — grows every month you apply more. */
+  const investedToDate = sumAmount(investmentsToDate)
+
+  /* New records are stamped with the open month so they stay grouped after it closes. */
   const addTransaction = (t: Transaction) => {
-    const stamped = t.kind === 'expense' ? { ...t, month: activeMonth } : t
-    setTransactions((prev) => [stamped, ...prev])
+    setTransactions((prev) => [{ ...t, month: activeMonth }, ...prev])
   }
 
   const removeTransaction = (id: string) => {
@@ -104,7 +121,13 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen w-full bg-canvas">
-      <Sidebar view={view} onNavigate={setView} salary={salary} balance={balance} />
+      <Sidebar
+        view={view}
+        onNavigate={setView}
+        salary={salary}
+        balance={balance}
+        invested={investedToDate}
+      />
 
       <main className="flex-1 min-w-0 flex flex-col">
         <TopBar
@@ -121,8 +144,10 @@ export default function App() {
           {view === 'dashboard' && (
             <DashboardView
               expenses={expensesForSelectedMonth}
-              investments={investments}
+              investments={investmentsToDate}
+              investedThisMonth={investedThisMonth}
               salary={salary}
+              balance={balance}
               onNavigate={setView}
             />
           )}
@@ -141,10 +166,15 @@ export default function App() {
 
           {view === 'investimentos' && (
             <InvestmentsView
-              investments={investments}
+              investments={investmentsToDate}
+              investedThisMonth={investedThisMonth}
+              selectedMonth={selectedMonth}
+              activeMonth={activeMonth}
+              isMonthOpen={isMonthOpen}
               onAdd={addTransaction}
               onRemove={removeTransaction}
               onAddYield={addYield}
+              onGoToActiveMonth={goToActiveMonth}
             />
           )}
 
@@ -152,8 +182,10 @@ export default function App() {
             <ReportsView
               expensesForMonth={expensesForSelectedMonth}
               allExpenses={expenses}
-              investments={investments}
+              investedThisMonth={investedThisMonth}
+              investedToDate={investedToDate}
               salary={salary}
+              balance={balance}
               selectedMonth={selectedMonth}
             />
           )}
@@ -162,6 +194,8 @@ export default function App() {
             <SettingsView
               salary={salary}
               balance={balance}
+              investedThisMonth={investedThisMonth}
+              investedToDate={investedToDate}
               selectedMonth={selectedMonth}
               allTransactions={transactions}
               onSaveSalary={setSalary}

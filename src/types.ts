@@ -14,7 +14,7 @@ export interface Transaction {
   type: string
   amount: number
   createdAt: string
-  /* 'YYYY-MM' — set on expenses, undefined for investments. Falls back to createdAt month for legacy records. */
+  /* 'YYYY-MM' — the month whose salary this came out of. Falls back to createdAt month for legacy records. */
   month?: string
   /* Optional free-text note shown under the type in the list */
   description?: string

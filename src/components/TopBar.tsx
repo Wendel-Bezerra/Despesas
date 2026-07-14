@@ -4,7 +4,7 @@ import type { View } from '../types'
 const TITLES: Record<View, [string, string]> = {
   dashboard: ['Resumo geral', 'Como está o seu mês'],
   despesas: ['Despesas', 'Registre e acompanhe cada gasto'],
-  investimentos: ['Investimentos', 'Sua carteira e o quanto ela rende'],
+  investimentos: ['Investimentos', 'O que você aplicou e o quanto já acumulou'],
   relatorios: ['Relatórios', 'Entradas, saídas e evolução'],
   ajustes: ['Ajustes', 'Configure sua renda mensal'],
 }
@@ -28,8 +28,7 @@ export function TopBar({
 }: Props) {
   const [title, subtitle] = TITLES[view]
   const isViewingActiveMonth = selectedMonth === activeMonth
-  /* Investments are cumulative — the month control would be misleading there. */
-  const showMonthControl = view !== 'investimentos' && view !== 'ajustes'
+  const showMonthControl = view !== 'ajustes'
 
   const secondaryButton =
     'bg-white border border-[#e6e5df] rounded-[11px] px-[14px] py-[9px] text-[13px] sm:text-[13.5px] ' +

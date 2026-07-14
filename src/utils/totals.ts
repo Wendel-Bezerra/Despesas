@@ -11,3 +11,7 @@ export const sumYields = (items: Transaction[]): number =>
 
 export const sumTotalValue = (items: Transaction[]): number =>
   items.reduce((s, t) => s + getTotalValue(t), 0)
+
+/* Principal only — the money that actually left the salary. Yields never did. */
+export const sumAmount = (items: Transaction[]): number =>
+  items.reduce((s, t) => s + t.amount, 0)

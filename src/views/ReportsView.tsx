@@ -12,23 +12,23 @@ const TREND_MONTHS = 6
 interface Props {
   expensesForMonth: Transaction[]
   allExpenses: Transaction[]
-  investments: Transaction[]
+  investedThisMonth: number
+  investedToDate: number
   salary: number
+  balance: number
   selectedMonth: MonthKey
 }
 
 export function ReportsView({
   expensesForMonth,
   allExpenses,
-  investments,
+  investedThisMonth,
+  investedToDate,
   salary,
+  balance,
   selectedMonth,
 }: Props) {
   const totalExpenses = useMemo(() => sumTotalValue(expensesForMonth), [expensesForMonth])
-  const totalInvested = useMemo(
-    () => investments.reduce((s, i) => s + i.amount, 0),
-    [investments],
-  )
   const legend = useMemo(() => categoryBreakdown(expensesForMonth), [expensesForMonth])
 
   /* Real totals per month, oldest first — no synthetic history. */
@@ -57,24 +57,40 @@ export function ReportsView({
 
   return (
     <div className="flex flex-col gap-4 max-w-[1120px] animate-fade-up">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Renda − gastos − investido = sobrou. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-money-in-soft border border-money-in-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#3b7a5a] font-medium">Entrou</div>
           <div className="stat-value text-[26px] text-money-in mt-2.5">
             {formatCurrencyShort(salary)}
           </div>
+          <div className="text-xs text-[#3b7a5a]/70 mt-[5px]">salário do mês</div>
         </div>
         <div className="bg-money-out-soft border border-money-out-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#a8483f] font-medium">Saiu</div>
           <div className="stat-value text-[26px] text-money-out mt-2.5">
             {formatCurrencyShort(totalExpenses)}
           </div>
+          <div className="text-xs text-[#a8483f]/70 mt-[5px]">gastos do mês</div>
         </div>
         <div className="bg-money-invest-soft border border-money-invest-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#3a5aa8] font-medium">Investido</div>
           <div className="stat-value text-[26px] text-money-invest mt-2.5">
-            {formatCurrencyShort(totalInvested)}
+            {formatCurrencyShort(investedThisMonth)}
           </div>
+          <div className="text-xs text-[#3a5aa8]/70 mt-[5px]">
+            saldo acumulado {formatCurrencyShort(investedToDate)}
+          </div>
+        </div>
+        <div className="card px-[21px] py-5">
+          <div className="text-[12.5px] text-ink-muted font-medium">Sobrou</div>
+          <div
+            className="stat-value text-[26px] mt-2.5"
+            style={{ color: balance >= 0 ? '#1f9d5f' : '#e0554c' }}
+          >
+            {formatCurrencyShort(balance)}
+          </div>
+          <div className="text-xs text-ink-faint mt-[5px]">depois de gastos e aportes</div>
         </div>
       </div>
 

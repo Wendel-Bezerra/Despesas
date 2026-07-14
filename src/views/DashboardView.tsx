@@ -5,7 +5,7 @@ import { EmptyState } from '../components/EmptyState'
 import { categoryBreakdown } from '../utils/breakdown'
 import { categoryForType } from '../utils/categories'
 import { monthlyReturn } from '../utils/investments'
-import { sumTotalValue, getTotalValue } from '../utils/totals'
+import { sumAmount, sumTotalValue, getTotalValue } from '../utils/totals'
 import {
   formatCurrencyShort,
   formatDateShort,
@@ -15,22 +15,29 @@ import type { Transaction, View } from '../types'
 
 interface Props {
   expenses: Transaction[]
+  /* Everything applied up to and including this month. */
   investments: Transaction[]
+  /* Applied in this month — already discounted from `balance`. */
+  investedThisMonth: number
   salary: number
+  balance: number
   onNavigate: (view: View) => void
 }
 
-export function DashboardView({ expenses, investments, salary, onNavigate }: Props) {
+export function DashboardView({
+  expenses,
+  investments,
+  investedThisMonth,
+  salary,
+  balance,
+  onNavigate,
+}: Props) {
   const totalExpenses = useMemo(() => sumTotalValue(expenses), [expenses])
-  const totalInvested = useMemo(
-    () => investments.reduce((s, i) => s + i.amount, 0),
-    [investments],
-  )
+  const totalInvested = useMemo(() => sumAmount(investments), [investments])
   const projected = useMemo(
     () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
     [investments],
   )
-  const balance = salary - totalExpenses
   const legend = useMemo(() => categoryBreakdown(expenses), [expenses])
 
   const recent = useMemo(
@@ -49,7 +56,8 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
         <StatCard
           label="Saldo livre"
           value={formatCurrencyShort(balance)}
-          sub={balance >= 0 ? 'sobra este mês' : 'acima da renda'}
+          /* Spells out the math: renda − gastos − investido = o que sobrou. */
+          sub={`${formatCurrencyShort(salary)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
           valueColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
           tag={balance >= 0 ? 'positivo' : 'negativo'}
           tagColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
@@ -73,7 +81,7 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
           tagBg="#fceceb"
         />
         <StatCard
-          label="Investido"
+          label="Saldo investido"
           value={formatCurrencyShort(totalInvested)}
           sub={
             projected > 0
@@ -81,7 +89,8 @@ export function DashboardView({ expenses, investments, salary, onNavigate }: Pro
               : `${investments.length} ${investments.length === 1 ? 'projeto' : 'projetos'}`
           }
           valueColor="#4f7ce6"
-          tag="carteira"
+          /* The accumulated balance; the tag calls out what this month added to it. */
+          tag={investedThisMonth > 0 ? `+${formatCurrencyShort(investedThisMonth)}` : 'acumulado'}
           tagColor="#4f7ce6"
           tagBg="#eaf0fc"
         />
