@@ -1,69 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Header } from './components/Header'
-import { Tabs } from './components/Tabs'
-import { SummaryCard } from './components/SummaryCard'
-import { CategoryChart } from './components/CategoryChart'
-import { ExpenseForm } from './components/ExpenseForm'
-import { ExpenseList } from './components/ExpenseList'
-import { ExportButton } from './components/ExportButton'
-import { MonthSwitcher } from './components/MonthSwitcher'
+import { Sidebar } from './components/Sidebar'
+import { TopBar } from './components/TopBar'
+import { DashboardView } from './views/DashboardView'
+import { ExpensesView } from './views/ExpensesView'
+import { InvestmentsView } from './views/InvestmentsView'
+import { ReportsView } from './views/ReportsView'
+import { SettingsView } from './views/SettingsView'
 import { useLocalStorage } from './hooks/useLocalStorage'
-import { sumTotalValue, sumYields } from './utils/totals'
+import { sumTotalValue } from './utils/totals'
 import {
   currentMonthKey,
-  formatMonthLabel,
   getTransactionMonth,
   nextMonthKey,
   type MonthKey,
 } from './utils/months'
-import type { Transaction, TransactionKind, YieldEntry } from './types'
+import type { Transaction, View, YieldEntry } from './types'
 
 const STORAGE_KEY = 'expense-tracker:transactions'
 const ACTIVE_MONTH_KEY = 'expense-tracker:active-month'
+const SALARY_KEY = 'expense-tracker:salary'
 const LEGACY_EXPENSES_KEY = 'expense-tracker:expenses'
-
-interface TabConfig {
-  formTitle: string
-  typeLabel: string
-  typePlaceholder: string
-  totalLabel: string
-  listTitle: string
-  emptyMessage: string
-  emptySubtitle: string
-  countLabel: (n: number) => string
-  exportPrefix: string
-  suggestions: string[]
-  chartTitle: string
-}
-
-const TAB_CONFIG: Record<TransactionKind, TabConfig> = {
-  expense: {
-    formTitle: 'Nova despesa',
-    typeLabel: 'Tipo de despesa',
-    typePlaceholder: 'Ex: Alimentação',
-    totalLabel: 'Total gasto',
-    listTitle: 'Despesas',
-    emptyMessage: 'Nenhuma despesa registrada',
-    emptySubtitle: 'Use o formulário acima para adicionar sua primeira despesa.',
-    countLabel: (n) => `${n} ${n === 1 ? 'despesa neste mês' : 'despesas neste mês'}`,
-    exportPrefix: 'despesas',
-    suggestions: ['Alimentação', 'Transporte', 'Lazer', 'Moradia', 'Saúde', 'Educação', 'Itens'],
-    chartTitle: 'Gastos por categoria',
-  },
-  investment: {
-    formTitle: 'Novo investimento',
-    typeLabel: 'Tipo de investimento',
-    typePlaceholder: 'Ex: Ações',
-    totalLabel: 'Total investido',
-    listTitle: 'Investimentos',
-    emptyMessage: 'Nenhum investimento registrado',
-    emptySubtitle: 'Use o formulário acima para adicionar seu primeiro investimento.',
-    countLabel: (n) => `${n} ${n === 1 ? 'investimento registrado' : 'investimentos registrados'}`,
-    exportPrefix: 'investimentos',
-    suggestions: ['Ações', 'Renda Fixa', 'Tesouro Direto', 'Fundos Imobiliários', 'Cripto', 'Crypto', 'Poupança'],
-    chartTitle: 'Carteira por categoria',
-  },
-}
 
 export default function App() {
   const [transactions, setTransactions] = useLocalStorage<Transaction[]>(STORAGE_KEY, [])
@@ -71,7 +27,9 @@ export default function App() {
     ACTIVE_MONTH_KEY,
     currentMonthKey(),
   )
-  const [activeTab, setActiveTab] = useState<TransactionKind>('expense')
+  const [salary, setSalary] = useLocalStorage<number>(SALARY_KEY, 0)
+
+  const [view, setView] = useState<View>('dashboard')
   const [selectedMonth, setSelectedMonth] = useState<MonthKey>(activeMonth)
 
   /* One-time migration from the previous schema. */
@@ -100,32 +58,18 @@ export default function App() {
     [transactions],
   )
 
-  /* Expenses for the currently selected month only — investments are cumulative */
+  /* Expenses belong to a month; investments are cumulative. */
   const expensesForSelectedMonth = useMemo(
     () => expenses.filter((t) => getTransactionMonth(t) === selectedMonth),
     [expenses, selectedMonth],
   )
 
-  const isExpenseTab = activeTab === 'expense'
-  const currentItems = isExpenseTab ? expensesForSelectedMonth : investments
-  const config = TAB_CONFIG[activeTab]
-  const isViewingActiveMonth = selectedMonth === activeMonth
+  const isMonthOpen = selectedMonth === activeMonth
+  const balance = salary - sumTotalValue(expensesForSelectedMonth)
 
-  const total = useMemo(() => sumTotalValue(currentItems), [currentItems])
-  const yieldsTotal = useMemo(
-    () => (activeTab === 'investment' ? sumYields(currentItems) : undefined),
-    [currentItems, activeTab],
-  )
-
-  const sortedItems = useMemo(
-    () => [...currentItems].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [currentItems],
-  )
-
-  /* Stamp new expenses with the active month so they stay grouped after closing */
+  /* New expenses are stamped with the open month so they stay grouped after it closes. */
   const addTransaction = (t: Transaction) => {
-    const stamped =
-      t.kind === 'expense' ? { ...t, month: activeMonth } : t
+    const stamped = t.kind === 'expense' ? { ...t, month: activeMonth } : t
     setTransactions((prev) => [stamped, ...prev])
   }
 
@@ -140,9 +84,7 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }
     setTransactions((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, yields: [...(t.yields ?? []), entry] } : t,
-      ),
+      prev.map((t) => (t.id === id ? { ...t, yields: [...(t.yields ?? []), entry] } : t)),
     )
   }
 
@@ -152,106 +94,79 @@ export default function App() {
     setSelectedMonth(next)
   }
 
-  /* Contextual empty message for past months */
-  const emptyMessage = isExpenseTab
-    ? isViewingActiveMonth
-      ? config.emptyMessage
-      : `Nenhuma despesa em ${formatMonthLabel(selectedMonth)}`
-    : config.emptyMessage
+  const goToActiveMonth = () => setSelectedMonth(activeMonth)
 
-  const emptySubtitle = isExpenseTab && !isViewingActiveMonth
-    ? 'Este mês está fechado.'
-    : config.emptySubtitle
+  const newExpense = () => {
+    setSelectedMonth(activeMonth)
+    setView('despesas')
+  }
 
   return (
-    <div className="min-h-screen">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <Header />
+    <div className="flex min-h-screen w-full bg-canvas">
+      <Sidebar view={view} onNavigate={setView} salary={salary} balance={balance} />
 
-        <Tabs
-          active={activeTab}
-          onChange={(kind) => {
-            setActiveTab(kind)
-            if (kind === 'expense') setSelectedMonth(activeMonth)
-          }}
-          counts={{ expense: expenses.length, investment: investments.length }}
+      <main className="flex-1 min-w-0 flex flex-col">
+        <TopBar
+          view={view}
+          selectedMonth={selectedMonth}
+          activeMonth={activeMonth}
+          onSelectMonth={setSelectedMonth}
+          onCloseMonth={closeMonth}
+          onNewExpense={newExpense}
         />
 
-        {isExpenseTab && (
-          <MonthSwitcher
-            selectedMonth={selectedMonth}
-            activeMonth={activeMonth}
-            onSelect={setSelectedMonth}
-            onCloseMonth={closeMonth}
-          />
-        )}
+        <div className="flex-1 overflow-y-auto px-10 pt-8 pb-14">
+          {view === 'dashboard' && (
+            <DashboardView
+              expenses={expensesForSelectedMonth}
+              investments={investments}
+              salary={salary}
+              onNavigate={setView}
+            />
+          )}
 
-        <SummaryCard
-          total={total}
-          count={currentItems.length}
-          totalLabel={config.totalLabel}
-          countLabel={config.countLabel}
-          yieldsTotal={yieldsTotal}
-        />
+          {view === 'despesas' && (
+            <ExpensesView
+              expenses={expensesForSelectedMonth}
+              selectedMonth={selectedMonth}
+              activeMonth={activeMonth}
+              isMonthOpen={isMonthOpen}
+              onAdd={addTransaction}
+              onRemove={removeTransaction}
+              onGoToActiveMonth={goToActiveMonth}
+            />
+          )}
 
-        <CategoryChart items={currentItems} title={config.chartTitle} />
+          {view === 'investimentos' && (
+            <InvestmentsView
+              investments={investments}
+              onAdd={addTransaction}
+              onRemove={removeTransaction}
+              onAddYield={addYield}
+            />
+          )}
 
-        {isExpenseTab && !isViewingActiveMonth ? (
-          <div className="card mb-8 px-5 py-4 flex items-center gap-3 bg-amber/[0.04]">
-            <div className="w-10 h-10 rounded-lg bg-amber/10 border border-amber/25 flex items-center justify-center shrink-0">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-                   stroke="#E0B583" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                   className="w-5 h-5">
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber">
-                {formatMonthLabel(selectedMonth)} está fechado
-              </p>
-              <p className="text-xs text-amber/60 mt-0.5">
-                Volte para {formatMonthLabel(activeMonth)} para adicionar novas despesas.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth(activeMonth)}
-              className="ml-auto text-xs font-medium text-amber/80 hover:text-amber underline-offset-2 hover:underline transition-colors duration-150"
-            >
-              Ir para mês ativo
-            </button>
-          </div>
-        ) : (
-          <ExpenseForm
-            kind={activeTab}
-            title={config.formTitle}
-            typeLabel={config.typeLabel}
-            typePlaceholder={config.typePlaceholder}
-            suggestions={config.suggestions}
-            showDescription={isExpenseTab}
-            onAdd={addTransaction}
-          />
-        )}
+          {view === 'relatorios' && (
+            <ReportsView
+              expensesForMonth={expensesForSelectedMonth}
+              allExpenses={expenses}
+              investments={investments}
+              salary={salary}
+              selectedMonth={selectedMonth}
+            />
+          )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <h2 className="text-sm uppercase tracking-widest text-amber/60">Histórico</h2>
-          <ExportButton items={currentItems} filenamePrefix={config.exportPrefix} />
+          {view === 'ajustes' && (
+            <SettingsView
+              salary={salary}
+              balance={balance}
+              selectedMonth={selectedMonth}
+              allTransactions={transactions}
+              onSaveSalary={setSalary}
+            />
+          )}
         </div>
-
-        <ExpenseList
-          items={sortedItems}
-          title={config.listTitle}
-          emptyMessage={emptyMessage}
-          emptySubtitle={emptySubtitle}
-          onRemove={removeTransaction}
-          onAddYield={activeTab === 'investment' ? addYield : undefined}
-        />
-
-        <footer className="mt-10 text-center text-xs text-amber/40">
-          Dados armazenados localmente no seu navegador (localStorage).
-        </footer>
-      </div>
+      </main>
     </div>
   )
 }

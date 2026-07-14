@@ -4,37 +4,47 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Blue Mirage — deep dusty blue used as base
-        mirage: {
-          DEFAULT: '#16263A',
-          950: '#0F1C2B',
-          900: '#16263A',
-          800: '#1E3047',
-          700: '#2A4159',
-          600: '#3C5775',
+        canvas: '#f4f4f1',
+        panel: '#fbfbf9',
+        line: {
+          DEFAULT: '#ecebe5',
+          soft: '#f4f3ee',
+          strong: '#e2e1da',
         },
-        // Amber Smoke — warm muted amber used as accent
-        amber: {
-          DEFAULT: '#E0B583',
-          200: '#F0CC9A',
-          300: '#ECC79A',
-          400: '#E0B583',
-          500: '#C99B6B',
-          600: '#B5814F',
+        ink: {
+          DEFAULT: '#1b1e24',
+          muted: '#7c818b',
+          faint: '#9297a1',
+        },
+        night: {
+          DEFAULT: '#12161c',
+          soft: '#262c36',
+        },
+        money: {
+          in: '#1f9d5f',
+          'in-bright': '#25b06b',
+          'in-soft': '#e7f5ee',
+          'in-line': '#d3ecdf',
+          out: '#e0554c',
+          'out-soft': '#fceceb',
+          'out-line': '#f6d8d5',
+          invest: '#4f7ce6',
+          'invest-soft': '#eaf0fc',
+          'invest-line': '#d6e2f8',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Instrument Sans', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Space Grotesk', 'system-ui', 'sans-serif'],
       },
-      boxShadow: {
-        'glow': '0 0 40px -10px rgba(224, 181, 131, 0.25)',
-        'glow-strong': '0 0 60px -10px rgba(224, 181, 131, 0.4)',
+      keyframes: {
+        fadeUp: {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
       },
-      transitionTimingFunction: {
-        // Emil's stronger easings — built-in CSS curves are too weak
-        'out-expo': 'cubic-bezier(0.23, 1, 0.32, 1)',
-        'in-out-expo': 'cubic-bezier(0.77, 0, 0.175, 1)',
-        'drawer': 'cubic-bezier(0.32, 0.72, 0, 1)',
+      animation: {
+        'fade-up': 'fadeUp .4s cubic-bezier(0.23, 1, 0.32, 1) both',
       },
     },
   },

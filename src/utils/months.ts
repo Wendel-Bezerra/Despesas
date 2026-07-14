@@ -31,6 +31,19 @@ export const formatMonthLabel = (key: MonthKey): string => {
   return monthFormatter.format(new Date(year, month - 1, 1))
 }
 
+const shortFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short' })
+
+/* 'jul' — used as the x-axis label on the trend chart */
+export const formatMonthShort = (key: MonthKey): string => {
+  const { year, month } = parseMonthKey(key)
+  const label = shortFormatter.format(new Date(year, month - 1, 1)).replace('.', '')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/* The `count` months ending at `key`, oldest first. */
+export const monthWindow = (key: MonthKey, count: number): MonthKey[] =>
+  Array.from({ length: count }, (_, i) => shiftMonthKey(key, i - (count - 1)))
+
 /* Extract the month key from a transaction — falls back to createdAt for legacy records */
 export const getTransactionMonth = (
   tx: { month?: string; createdAt: string },

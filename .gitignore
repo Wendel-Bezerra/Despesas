@@ -4,3 +4,9 @@ dist
 *.local
 .vscode
 .idea
+
+# Build artifacts
+*.tsbuildinfo
+
+# Protótipo de design usado como referência para a UI (não faz parte do app)
+App de controle de despesas/

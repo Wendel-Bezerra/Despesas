@@ -1,0 +1,34 @@
+import { conicGradient, type Slice } from '../utils/donut'
+
+interface Props {
+  slices: Slice[]
+  size: number
+  /* Ring thickness — the white hole is inset by this much */
+  inset: number
+  caption: string
+  value: string
+  valueColor: string
+}
+
+export function Donut({ slices, size, inset, caption, value, valueColor }: Props) {
+  return (
+    <div className="relative flex-none" style={{ width: size, height: size }}>
+      <div
+        className="w-full h-full rounded-full transition-[background] duration-300"
+        style={{ background: conicGradient(slices) }}
+      />
+      <div
+        className="absolute bg-white rounded-full flex flex-col items-center justify-center"
+        style={{ inset }}
+      >
+        <span className="text-[11px] text-[#8a8f99]">{caption}</span>
+        <span
+          className="font-display font-semibold text-xl tracking-[-0.02em]"
+          style={{ color: valueColor }}
+        >
+          {value}
+        </span>
+      </div>
+    </div>
+  )
+}

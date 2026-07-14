@@ -1,5 +1,7 @@
 export type TransactionKind = 'expense' | 'investment'
 
+export type View = 'dashboard' | 'despesas' | 'investimentos' | 'relatorios' | 'ajustes'
+
 export interface YieldEntry {
   id: string
   amount: number
@@ -18,6 +20,8 @@ export interface Transaction {
   description?: string
   /* Only meaningful for investments — accumulated yield entries */
   yields?: YieldEntry[]
+  /* Only meaningful for investments — expected return in % per month */
+  rate?: number
 }
 
 /* Backwards compat — old code may still import Expense */
