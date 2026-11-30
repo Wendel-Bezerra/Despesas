@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { MoneyInput } from './MoneyInput'
+import { parseMoney } from '../utils/money'
 
 interface Props {
   onAdd: (amount: number) => void
@@ -9,7 +11,7 @@ export function YieldInput({ onAdd }: Props) {
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
 
-  const parsed = Number.parseFloat(value.replace(',', '.'))
+  const parsed = parseMoney(value)
 
   const submit = () => {
     if (!(parsed > 0)) return
@@ -24,8 +26,7 @@ export function YieldInput({ onAdd }: Props) {
         type="button"
         onClick={() => setOpen(true)}
         title="Lançar rendimento recebido"
-        className="text-[11.5px] font-semibold text-money-invest hover:text-[#3f6fd6]
-                   transition-colors duration-150"
+        className="press text-[11.5px] font-semibold text-money-invest hover:text-[#3f6fd6]"
       >
         + rendimento
       </button>
@@ -40,24 +41,21 @@ export function YieldInput({ onAdd }: Props) {
       }}
       className="flex items-center gap-1.5"
     >
-      <input
+      <MoneyInput
         autoFocus
-        type="number"
-        step="0.01"
-        min="0"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={setValue}
         onBlur={() => !value && setOpen(false)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
         placeholder="R$"
-        className="w-20 border border-line-strong rounded-lg px-2 py-1 text-xs bg-[#fafaf8]
+        aria-label="Rendimento recebido"
+        className="w-24 border border-line-strong rounded-lg px-2 py-1 text-base sm:text-xs bg-[#fafaf8]
                    focus:border-money-invest transition-colors duration-150"
       />
       <button
         type="submit"
         disabled={!(parsed > 0)}
-        className="text-[11.5px] font-semibold text-money-in hover:text-[#188a52]
-                   disabled:opacity-40 transition-colors duration-150"
+        className="press text-[11.5px] font-semibold text-money-in hover:text-[#188a52] disabled:opacity-40"
       >
         ok
       </button>

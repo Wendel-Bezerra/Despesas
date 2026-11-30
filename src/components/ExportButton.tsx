@@ -22,9 +22,8 @@ export function ExportButton({ items, filenamePrefix }: Props) {
               ? 'Nada para exportar'
               : `Exportar ${items.length} ${items.length === 1 ? 'registro' : 'registros'} em ${format.toUpperCase()}`
           }
-          className="border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium
+          className="press border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium
                      text-ink-muted bg-white hover:text-ink hover:border-[#d8d7d0]
-                     transition-colors duration-150
                      disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-ink-muted
                      disabled:hover:border-line-strong"
         >

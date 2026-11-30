@@ -1,3 +1,5 @@
+import { HoldButton } from './HoldButton'
+import { Logo } from './Logo'
 import { formatMonthLabel, nextMonthKey, prevMonthKey, type MonthKey } from '../utils/months'
 import type { View } from '../types'
 
@@ -6,7 +8,7 @@ const TITLES: Record<View, [string, string]> = {
   despesas: ['Despesas', 'Registre e acompanhe cada gasto'],
   investimentos: ['Investimentos', 'O que você aplicou e o quanto já acumulou'],
   relatorios: ['Relatórios', 'Entradas, saídas e evolução'],
-  ajustes: ['Ajustes', 'Configure sua renda mensal'],
+  ajustes: ['Ajustes', 'Renda, despesas fixas, orçamento e seus dados'],
 }
 
 interface Props {
@@ -31,8 +33,8 @@ export function TopBar({
   const showMonthControl = view !== 'ajustes'
 
   const secondaryButton =
-    'bg-white border border-[#e6e5df] rounded-[11px] px-[14px] py-[9px] text-[13px] sm:text-[13.5px] ' +
-    'font-medium text-ink-muted hover:text-ink hover:border-[#d8d7d0] transition-colors duration-150'
+    'press bg-white border border-[#e6e5df] rounded-[11px] px-[14px] py-[9px] text-[13px] sm:text-[13.5px] ' +
+    'font-medium text-ink-muted hover:text-ink hover:border-[#d8d7d0]'
 
   return (
     <header
@@ -42,14 +44,7 @@ export function TopBar({
     >
       <div className="flex items-center gap-3">
         {/* The sidebar carries the brand on desktop; on mobile it lives here. */}
-        <svg viewBox="0 0 100 100" className="w-9 h-9 flex-none lg:hidden">
-          <rect width="100" height="100" rx="24" fill="#12161c" />
-          <g fill="none" strokeWidth="13" strokeLinecap="round" transform="rotate(-90 50 50)">
-            <circle cx="50" cy="50" r="34" stroke="#25b06b" strokeDasharray="96 118" />
-            <circle cx="50" cy="50" r="34" stroke="#4f7ce6" strokeDasharray="60 154" strokeDashoffset="-104" />
-            <circle cx="50" cy="50" r="34" stroke="#e85d54" strokeDasharray="38 176" strokeDashoffset="-172" />
-          </g>
-        </svg>
+        <Logo className="w-9 h-9 lg:hidden" />
 
         <div className="min-w-0">
           <h1 className="font-display text-xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-[1.15] truncate">
@@ -69,8 +64,8 @@ export function TopBar({
               onClick={() => onSelectMonth(prevMonthKey(selectedMonth))}
               title="Mês anterior"
               aria-label="Mês anterior"
-              className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
-                         hover:text-ink transition-colors duration-150"
+              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
+                         hover:text-ink"
             >
               ‹
             </button>
@@ -90,8 +85,8 @@ export function TopBar({
               disabled={isViewingActiveMonth}
               title={isViewingActiveMonth ? 'Este é o mês aberto' : 'Próximo mês'}
               aria-label="Próximo mês"
-              className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
-                         hover:text-ink transition-colors duration-150
+              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
+                         hover:text-ink
                          disabled:opacity-30 disabled:hover:bg-transparent"
             >
               ›
@@ -100,14 +95,14 @@ export function TopBar({
         )}
 
         {showMonthControl && isViewingActiveMonth && (
-          <button
-            type="button"
-            onClick={onCloseMonth}
-            title={`Fechar ${formatMonthLabel(activeMonth)} e abrir o próximo`}
+          <HoldButton
+            onConfirm={onCloseMonth}
+            title={`Segure para fechar ${formatMonthLabel(activeMonth)} e abrir o próximo`}
+            holdingLabel="Segure para fechar…"
             className={secondaryButton}
           >
             Fechar mês
-          </button>
+          </HoldButton>
         )}
 
         {showMonthControl && !isViewingActiveMonth && (
@@ -123,10 +118,9 @@ export function TopBar({
         <button
           type="button"
           onClick={onNewExpense}
-          className="ml-auto lg:ml-0 bg-night hover:bg-black text-white rounded-[11px]
+          className="press ml-auto lg:ml-0 bg-night hover:bg-black text-white rounded-[11px]
                      px-4 sm:px-[18px] py-[10px] sm:py-[11px] text-[13px] sm:text-[13.5px]
-                     font-semibold flex items-center gap-[7px] whitespace-nowrap
-                     transition-colors duration-150"
+                     font-semibold flex items-center gap-[7px] whitespace-nowrap"
         >
           <span className="text-base leading-none">＋</span>
           <span className="hidden sm:inline">Nova despesa</span>

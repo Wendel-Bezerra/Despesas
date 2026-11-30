@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Donut } from '../components/Donut'
 import { StatCard } from '../components/StatCard'
 import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
+import { MoneyInput } from '../components/MoneyInput'
 import { YieldInput } from '../components/YieldInput'
+import type { Actions } from '../data/actions'
+import { formatMoneyInput, parseMoney } from '../utils/money'
 import { INVESTMENT_TYPES, investmentColor, monthlyReturn } from '../utils/investments'
 import { getTotalValue, getYieldTotal, sumTotalValue } from '../utils/totals'
 import {
@@ -27,9 +30,7 @@ interface Props {
   selectedMonth: MonthKey
   activeMonth: MonthKey
   isMonthOpen: boolean
-  onAdd: (investment: Transaction) => void
-  onRemove: (id: string) => void
-  onAddYield: (id: string, amount: number) => void
+  actions: Actions
   onGoToActiveMonth: () => void
 }
 
@@ -39,11 +40,10 @@ export function InvestmentsView({
   selectedMonth,
   activeMonth,
   isMonthOpen,
-  onAdd,
-  onRemove,
-  onAddYield,
+  actions,
   onGoToActiveMonth,
 }: Props) {
+  const [editing, setEditing] = useState<Transaction | null>(null)
   const [name, setName] = useState('')
   const [type, setType] = useState<string>(INVESTMENT_TYPES[0])
   const [amount, setAmount] = useState('')
@@ -60,24 +60,48 @@ export function InvestmentsView({
     [investments],
   )
 
-  const parsedAmount = Number.parseFloat(amount.replace(',', '.'))
-  const parsedRate = Number.parseFloat(rate.replace(',', '.'))
+  const parsedAmount = parseMoney(amount)
+  const parsedRate = parseMoney(rate)
   const canSubmit = name.trim().length > 0 && parsedAmount > 0
+
+  useEffect(() => {
+    if (editing && !investments.some((i) => i.id === editing.id)) setEditing(null)
+  }, [investments, editing])
+
+  const resetForm = () => {
+    setEditing(null)
+    setName('')
+    setAmount('')
+    setRate('')
+  }
+
+  const startEdit = (t: Transaction) => {
+    setEditing(t)
+    setName(t.description ?? '')
+    setType(t.type)
+    setAmount(formatMoneyInput(t.amount))
+    setRate(t.rate ? String(t.rate).replace('.', ',') : '')
+  }
 
   const submit = () => {
     if (!canSubmit) return
-    onAdd({
-      id: crypto.randomUUID(),
-      kind: 'investment',
+    const fields = {
       type,
       description: name.trim(),
       amount: parsedAmount,
       rate: Number.isFinite(parsedRate) ? parsedRate : 0,
-      createdAt: new Date().toISOString(),
-    })
-    setName('')
-    setAmount('')
-    setRate('')
+    }
+    if (editing) {
+      actions.updateTransaction({ ...editing, ...fields })
+    } else {
+      actions.addTransaction({
+        id: crypto.randomUUID(),
+        kind: 'investment',
+        createdAt: new Date().toISOString(),
+        ...fields,
+      })
+    }
+    resetForm()
   }
 
   return (
@@ -164,7 +188,7 @@ export function InvestmentsView({
         </div>
 
         <div className="flex flex-col gap-4">
-          {!isMonthOpen ? (
+          {!isMonthOpen && !editing ? (
             <div className="card p-5 sm:p-6">
               <h3 className="card-title">Mês fechado</h3>
               <p className="text-[13.5px] text-[#797e88] mt-1.5 capitalize">
@@ -177,8 +201,8 @@ export function InvestmentsView({
               <button
                 type="button"
                 onClick={onGoToActiveMonth}
-                className="w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
-                           text-sm font-semibold transition-colors duration-150 capitalize"
+                className="press w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+                           text-sm font-semibold capitalize"
               >
                 Ir para {formatMonthLabel(activeMonth)}
               </button>
@@ -189,11 +213,25 @@ export function InvestmentsView({
               e.preventDefault()
               submit()
             }}
+            onKeyDown={(e) => e.key === 'Escape' && editing && resetForm()}
             className="card p-5 sm:p-6"
           >
-            <h3 className="card-title mb-1">Novo investimento</h3>
+            <div className="flex items-baseline justify-between mb-1">
+              <h3 className="card-title">{editing ? 'Editar investimento' : 'Novo investimento'}</h3>
+              {editing && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="press text-[12.5px] font-semibold text-ink-muted hover:text-ink"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
             <p className="text-[12.5px] text-[#8a8f99] mb-4 capitalize">
-              Sai do salário de {formatMonthLabel(activeMonth)}
+              {editing
+                ? `Aplicado em ${formatMonthLabel(getTransactionMonth(editing))}`
+                : `Sai do salário de ${formatMonthLabel(activeMonth)}`}
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -217,22 +255,20 @@ export function InvestmentsView({
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5 mt-[11px]">
-              <input
-                type="number"
-                step="0.01"
-                min="0"
+              <MoneyInput
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={setAmount}
                 placeholder="Valor aplicado (R$)"
+                aria-label="Valor aplicado"
                 className="field sm:flex-[1.4] focus:border-money-invest"
               />
               <input
-                type="number"
-                step="0.1"
-                min="0"
+                type="text"
+                inputMode="decimal"
                 value={rate}
-                onChange={(e) => setRate(e.target.value)}
+                onChange={(e) => setRate(e.target.value.replace(/[^\d.,]/g, ''))}
                 placeholder="% ao mês"
+                aria-label="Rendimento esperado em % ao mês"
                 className="field sm:flex-1 focus:border-money-invest"
               />
             </div>
@@ -240,11 +276,11 @@ export function InvestmentsView({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="w-full mt-4 bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px]
-                         py-[13px] text-sm font-semibold transition-colors duration-150
+              className="press w-full mt-4 bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px]
+                         py-[13px] text-sm font-semibold
                          disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-money-invest"
             >
-              Adicionar à carteira
+              {editing ? 'Salvar alteração' : 'Adicionar à carteira'}
             </button>
           </form>
           )}
@@ -277,7 +313,12 @@ export function InvestmentsView({
                       className="w-[38px] h-2.5 rounded-[5px] flex-none"
                       style={{ background: investmentColor(i.type) }}
                     />
-                    <div className="flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(i)}
+                      title="Editar"
+                      className="flex-1 min-w-0 text-left"
+                    >
                       <div className="text-sm font-medium truncate">
                         {i.description || i.type}
                       </div>
@@ -287,7 +328,7 @@ export function InvestmentsView({
                         {i.rate ? ` · ${formatRate(i.rate)} ao mês` : ''}
                         {yields > 0 ? ` · ${formatCurrency(yields)} recebidos` : ''}
                       </div>
-                    </div>
+                    </button>
                     <div className="flex flex-col items-end gap-0.5 text-right">
                       {/* Valor atual: aplicado + rendimentos recebidos. */}
                       <div className="font-display font-semibold text-[14.5px]">
@@ -298,17 +339,16 @@ export function InvestmentsView({
                           +{formatCurrency(monthly)}/mês
                         </span>
                       )}
-                      <YieldInput onAdd={(v) => onAddYield(i.id, v)} />
+                      <YieldInput onAdd={(v) => actions.addYield(i.id, v)} />
                     </div>
                     <button
                       type="button"
-                      onClick={() => onRemove(i.id)}
+                      onClick={() => actions.removeTransaction(i.id)}
                       title="Remover"
                       aria-label={`Remover ${i.description || i.type}`}
                       /* Always visible on touch — there is no hover to reveal it. */
-                      className="text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
-                                 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100
-                                 transition-all duration-150"
+                      className="press text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
+                                 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
                     >
                       ×
                     </button>

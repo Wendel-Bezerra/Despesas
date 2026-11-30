@@ -1,5 +1,5 @@
-/* Month key format: 'YYYY-MM' — sortable lexically, locale-independent */
-export type MonthKey = string
+import type { MonthKey } from '../types'
+export type { MonthKey }
 
 export const monthKey = (d: Date): MonthKey =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`

@@ -1,0 +1,55 @@
+# Saldo — controle pessoal de finanças
+
+React 18 + Vite + Tailwind. Os dados ficam no **Firebase Firestore** (acesso de qualquer aparelho,
+funciona offline e sincroniza depois). Sem configurar o Firebase, o app roda só no navegador.
+
+## Rodar
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # regras de dinheiro (Vitest)
+npm run typecheck
+npm run build
+```
+
+## Ligar a nuvem (uma vez, ~10 min, plano gratuito)
+
+1. Em <https://console.firebase.google.com> crie um projeto (Analytics pode ficar desligado).
+2. **Build → Firestore Database → Criar banco**, modo produção, região `southamerica-east1` (São Paulo).
+3. **Build → Authentication → Começar → Google → Ativar**.
+4. **Configurações do projeto → Seus apps → Web (`</>`)**: registre o app e copie `apiKey`,
+   `authDomain`, `projectId` e `appId` para um arquivo `.env.local` (modelo em `.env.example`).
+5. Em `firestore.rules`, troque `ALLOWED_EMAIL` pelo seu e-mail do Google. Assim só a sua conta
+   consegue ler ou gravar.
+6. Publique as regras e o site:
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools use --add          # escolha o projeto
+   npm run deploy                        # build + regras + hosting
+   ```
+   O endereço `https://<projeto>.web.app` passa a abrir o app em qualquer aparelho.
+   No celular, use "Adicionar à tela inicial".
+
+Na primeira vez que você entrar, se este navegador tiver dados antigos, aparece o botão
+**Enviar para a nuvem**. Os dados são copiados e o `localStorage` não é apagado.
+
+## Onde ficam os dados
+
+```
+users/{uid}/transactions/{id}   despesas e investimentos
+users/{uid}/months/{AAAA-MM}    salário congelado, rendas extras, fixas já lançadas
+users/{uid}/recurring/{id}      despesas fixas
+users/{uid}/meta/settings       mês aberto, salário padrão, orçamento por categoria
+```
+
+**Ajustes → Seus dados → Backup completo** baixa tudo num JSON. **Restaurar** recarrega esse
+arquivo, e também aceita a exportação JSON antiga.
+
+## Regras de negócio
+
+- Saldo do mês = renda (salário + extras) − despesas − aportes do mês.
+- Rendimento soma no saldo investido, mas nunca entra no salário.
+- Fechar o mês congela o salário dele. Um aumento depois não reescreve o histórico.
+- Despesas fixas são lançadas quando o mês abre, uma única vez por mês, mesmo que você apague o
+  lançamento.

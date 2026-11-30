@@ -1,5 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  /* Hover styles only where a real pointer exists — taps on phones don't leave them stuck. */
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
@@ -39,12 +41,12 @@ export default {
       },
       keyframes: {
         fadeUp: {
-          from: { opacity: '0', transform: 'translateY(8px)' },
+          from: { opacity: '0', transform: 'translateY(4px)' },
           to: { opacity: '1', transform: 'none' },
         },
       },
       animation: {
-        'fade-up': 'fadeUp .4s cubic-bezier(0.23, 1, 0.32, 1) both',
+        'fade-up': 'fadeUp .2s cubic-bezier(0.23, 1, 0.32, 1) both',
       },
     },
   },
