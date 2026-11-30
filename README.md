@@ -20,8 +20,9 @@ npm run build
 3. **Build → Authentication → Começar → Google → Ativar**.
 4. **Configurações do projeto → Seus apps → Web (`</>`)**: registre o app e copie `apiKey`,
    `authDomain`, `projectId` e `appId` para um arquivo `.env.local` (modelo em `.env.example`).
-5. Em `firestore.rules`, troque `ALLOWED_EMAIL` pelo seu e-mail do Google. Assim só a sua conta
-   consegue ler ou gravar.
+5. Entre uma vez no app com o Google e copie o UID da conta em **Authentication → Usuários**.
+   Em `firestore.rules`, troque o UID pelo seu. Assim só a sua conta consegue ler ou gravar
+   (o UID não identifica você, então pode ficar num repositório público).
 6. Publique as regras e o site:
    ```bash
    npx firebase-tools login
