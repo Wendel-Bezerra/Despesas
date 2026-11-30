@@ -12,6 +12,7 @@ import { useRepoState, useSession, type CloudUser } from './data/useSession'
 import { summarizeMonth } from './utils/finance'
 import { DashboardView } from './views/DashboardView'
 import { ExpensesView } from './views/ExpensesView'
+import { GoalsView } from './views/GoalsView'
 import { InvestmentsView } from './views/InvestmentsView'
 import { ReportsView } from './views/ReportsView'
 import { SettingsView } from './views/SettingsView'
@@ -132,8 +133,10 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
 
           {view === 'dashboard' && (
             <DashboardView
+              data={data}
               summary={summary}
-              budgets={data.settings.budgets}
+              isMonthOpen={isMonthOpen}
+              actions={actions}
               onNavigate={setView}
             />
           )}
@@ -154,6 +157,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
             <InvestmentsView
               investments={summary.investmentsToDate}
               investedThisMonth={summary.investedThisMonth}
+              goals={data.goals}
               selectedMonth={selectedMonth}
               activeMonth={activeMonth}
               isMonthOpen={isMonthOpen}
@@ -162,8 +166,15 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
             />
           )}
 
+          {view === 'metas' && <GoalsView data={data} actions={actions} />}
+
           {view === 'relatorios' && (
-            <ReportsView summary={summary} allExpenses={expenses} selectedMonth={selectedMonth} />
+            <ReportsView
+              data={data}
+              summary={summary}
+              allExpenses={expenses}
+              selectedMonth={selectedMonth}
+            />
           )}
 
           {view === 'ajustes' && (

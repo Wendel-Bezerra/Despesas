@@ -1,8 +1,14 @@
 import { toast } from '../components/Toast'
 import { changesFor } from './changes'
 import type { Repository } from './repository'
-import { closeMonthChanges, launchRecurring, monthRecord } from '../utils/finance'
-import type { AppData, Change, IncomeEntry, RecurringExpense, Transaction } from '../types'
+import {
+  buildInstallments,
+  closeMonthChanges,
+  installmentGroup,
+  launchRecurring,
+  monthRecord,
+} from '../utils/finance'
+import type { AppData, Change, Goal, IncomeEntry, RecurringExpense, Transaction } from '../types'
 
 export type Actions = ReturnType<typeof createActions>
 
@@ -27,21 +33,119 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       toast('Alteração salva')
     },
 
+    /* A purchase split into `count` parcels, the first one in the open month. */
+    addInstallments(
+      base: Omit<Transaction, 'id' | 'amount' | 'month' | 'createdAt' | 'installment'>,
+      total: number,
+      count: number,
+      day: number,
+    ) {
+      const parcels = buildInstallments(base, total, count, get().settings.activeMonth, day)
+      send(parcels.map((value): Change => ({ op: 'putTransaction', value })))
+      toast(`Compra lançada em ${count} parcelas`)
+    },
+
+    /* Removing a parcel removes the whole purchase — a half-deleted purchase is never what you want. */
     removeTransaction(id: string) {
-      const t = get().transactions.find((x) => x.id === id)
+      const data = get()
+      const t = data.transactions.find((x) => x.id === id)
       if (!t) return
-      send([{ op: 'deleteTransaction', id }])
-      const what = t.kind === 'expense' ? 'Despesa removida' : 'Investimento removido'
+      const group = t.installment ? installmentGroup(data, t.installment.group) : [t]
+      send(group.map((x): Change => ({ op: 'deleteTransaction', id: x.id })))
+      const what =
+        group.length > 1
+          ? `Compra parcelada removida (${group.length} parcelas)`
+          : t.kind === 'expense'
+            ? 'Despesa removida'
+            : 'Investimento removido'
       toast(what, {
-        action: { label: 'Desfazer', onClick: () => send([{ op: 'putTransaction', value: t }]) },
+        action: {
+          label: 'Desfazer',
+          onClick: () => send(group.map((value): Change => ({ op: 'putTransaction', value }))),
+        },
       })
     },
 
-    addYield(id: string, amount: number) {
+    togglePaid(id: string) {
       const t = get().transactions.find((x) => x.id === id)
       if (!t) return
-      const entry = { id: crypto.randomUUID(), amount, createdAt: new Date().toISOString() }
+      send([{ op: 'putTransaction', value: { ...t, paid: !t.paid } }])
+    },
+
+    /* Yields and withdrawals are stamped with the open month — that's where a withdrawal returns. */
+    addYield(id: string, amount: number) {
+      const data = get()
+      const t = data.transactions.find((x) => x.id === id)
+      if (!t) return
+      const entry = {
+        id: crypto.randomUUID(),
+        amount,
+        createdAt: new Date().toISOString(),
+        month: data.settings.activeMonth,
+      }
       send([{ op: 'putTransaction', value: { ...t, yields: [...(t.yields ?? []), entry] } }])
+      toast('Rendimento lançado')
+    },
+
+    removeYield(id: string, entryId: string) {
+      const t = get().transactions.find((x) => x.id === id)
+      if (!t) return
+      send([
+        { op: 'putTransaction', value: { ...t, yields: (t.yields ?? []).filter((y) => y.id !== entryId) } },
+      ])
+    },
+
+    withdraw(id: string, amount: number) {
+      const data = get()
+      const t = data.transactions.find((x) => x.id === id)
+      if (!t) return
+      const entry = {
+        id: crypto.randomUUID(),
+        amount,
+        createdAt: new Date().toISOString(),
+        month: data.settings.activeMonth,
+      }
+      send([
+        { op: 'putTransaction', value: { ...t, withdrawals: [...(t.withdrawals ?? []), entry] } },
+      ])
+      toast('Resgate lançado — o valor voltou para o saldo do mês')
+    },
+
+    removeWithdrawal(id: string, entryId: string) {
+      const t = get().transactions.find((x) => x.id === id)
+      if (!t) return
+      send([
+        {
+          op: 'putTransaction',
+          value: { ...t, withdrawals: (t.withdrawals ?? []).filter((w) => w.id !== entryId) },
+        },
+      ])
+    },
+
+    saveGoal(goal: Goal) {
+      send([{ op: 'putGoal', value: goal }])
+    },
+
+    /* The money saved stays in the carteira; it just stops being tagged to the goal. */
+    removeGoal(id: string) {
+      const data = get()
+      const goal = data.goals.find((g) => g.id === id)
+      if (!goal) return
+      const linked = data.transactions.filter((t) => t.goalId === id)
+      send([
+        { op: 'deleteGoal', id },
+        ...linked.map((t): Change => ({ op: 'putTransaction', value: { ...t, goalId: undefined } })),
+      ])
+      toast('Meta removida', {
+        action: {
+          label: 'Desfazer',
+          onClick: () =>
+            send([
+              { op: 'putGoal', value: goal },
+              ...linked.map((value): Change => ({ op: 'putTransaction', value })),
+            ]),
+        },
+      })
     },
 
     closeMonth() {
@@ -105,6 +209,7 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       const changes: Change[] = [
         ...cur.transactions.map((t): Change => ({ op: 'deleteTransaction', id: t.id })),
         ...cur.recurring.map((r): Change => ({ op: 'deleteRecurring', id: r.id })),
+        ...cur.goals.map((g): Change => ({ op: 'deleteGoal', id: g.id })),
         ...Object.keys(cur.months).map((key): Change => ({ op: 'deleteMonth', key })),
         ...changesFor(next),
       ]

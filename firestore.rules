@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// O banco é de uma pessoa só: apenas a conta com este UID lê e escreve,
+// e só dentro de users/{seu uid}. Para usar com outra conta, troque OWNER_UID
+// pelo UID dela (Firebase → Authentication → Usuários → UID do usuário).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.uid == 'L5UhEynyEJZds46NpPWlJPvjxPH2';
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if isOwner(uid);
+    }
+  }
+}

@@ -38,5 +38,6 @@ export const parseBackup = (text: string): AppData => {
     transactions,
     months: d.months ?? {},
     recurring: d.recurring ?? [],
+    goals: d.goals ?? [],
   }
 }

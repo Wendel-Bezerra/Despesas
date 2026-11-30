@@ -4,29 +4,25 @@ import { StatCard } from '../components/StatCard'
 import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
-import { YieldInput } from '../components/YieldInput'
+import { InvestmentRow } from '../components/InvestmentRow'
 import type { Actions } from '../data/actions'
 import { formatMoneyInput, parseMoney } from '../utils/money'
 import { INVESTMENT_TYPES, investmentColor, monthlyReturn } from '../utils/investments'
-import { getTotalValue, getYieldTotal, sumTotalValue } from '../utils/totals'
+import { getTotalValue, getWithdrawnTotal, getYieldTotal, sumTotalValue } from '../utils/totals'
 import {
   formatMonthLabel,
   formatMonthShort,
   getTransactionMonth,
   type MonthKey,
 } from '../utils/months'
-import {
-  formatCurrency,
-  formatCurrencyShort,
-  formatPercent,
-  formatRate,
-} from '../utils/format'
-import type { Transaction } from '../types'
+import { formatCurrency, formatCurrencyShort, formatPercent } from '../utils/format'
+import type { Goal, Transaction } from '../types'
 
 interface Props {
   /* Everything applied up to and including the selected month — the carteira carries over. */
   investments: Transaction[]
   investedThisMonth: number
+  goals: Goal[]
   selectedMonth: MonthKey
   activeMonth: MonthKey
   isMonthOpen: boolean
@@ -37,6 +33,7 @@ interface Props {
 export function InvestmentsView({
   investments,
   investedThisMonth,
+  goals,
   selectedMonth,
   activeMonth,
   isMonthOpen,
@@ -48,6 +45,8 @@ export function InvestmentsView({
   const [type, setType] = useState<string>(INVESTMENT_TYPES[0])
   const [amount, setAmount] = useState('')
   const [rate, setRate] = useState('')
+  const [goalId, setGoalId] = useState('')
+  const goalNames = useMemo(() => new Map(goals.map((g) => [g.id, g.name])), [goals])
 
   /* Principal + rendimentos recebidos — o que a carteira vale hoje. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
@@ -57,6 +56,10 @@ export function InvestmentsView({
   )
   const realised = useMemo(
     () => investments.reduce((s, i) => s + getYieldTotal(i), 0),
+    [investments],
+  )
+  const withdrawnTotal = useMemo(
+    () => investments.reduce((s, i) => s + getWithdrawnTotal(i), 0),
     [investments],
   )
 
@@ -73,6 +76,7 @@ export function InvestmentsView({
     setName('')
     setAmount('')
     setRate('')
+    setGoalId('')
   }
 
   const startEdit = (t: Transaction) => {
@@ -81,6 +85,7 @@ export function InvestmentsView({
     setType(t.type)
     setAmount(formatMoneyInput(t.amount))
     setRate(t.rate ? String(t.rate).replace('.', ',') : '')
+    setGoalId(t.goalId ?? '')
   }
 
   const submit = () => {
@@ -90,6 +95,7 @@ export function InvestmentsView({
       description: name.trim(),
       amount: parsedAmount,
       rate: Number.isFinite(parsedRate) ? parsedRate : 0,
+      goalId: goalId || undefined,
     }
     if (editing) {
       actions.updateTransaction({ ...editing, ...fields })
@@ -131,7 +137,11 @@ export function InvestmentsView({
         <StatCard
           label="Rendimentos recebidos"
           value={formatCurrency(realised)}
-          sub="já somados ao saldo investido"
+          sub={
+            withdrawnTotal > 0
+              ? `somados ao saldo · ${formatCurrencyShort(withdrawnTotal)} resgatados`
+              : 'use “+ Rendimento” em cada investimento'
+          }
           valueColor="#1b1e24"
         />
       </div>
@@ -273,6 +283,22 @@ export function InvestmentsView({
               />
             </div>
 
+            {goals.length > 0 && (
+              <select
+                value={goalId}
+                onChange={(e) => setGoalId(e.target.value)}
+                aria-label="Meta"
+                className="field mt-[11px] cursor-pointer text-[13.5px]"
+              >
+                <option value="">Sem meta</option>
+                {goals.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    Guardar para: {g.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <button
               type="submit"
               disabled={!canSubmit}
@@ -301,60 +327,15 @@ export function InvestmentsView({
                 }
               />
             ) : (
-              investments.map((i) => {
-                const yields = getYieldTotal(i)
-                const monthly = monthlyReturn(i.amount, i.rate)
-                return (
-                  <div
-                    key={i.id}
-                    className="group flex items-center gap-[13px] py-3.5 border-b border-line-soft last:border-0"
-                  >
-                    <span
-                      className="w-[38px] h-2.5 rounded-[5px] flex-none"
-                      style={{ background: investmentColor(i.type) }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => startEdit(i)}
-                      title="Editar"
-                      className="flex-1 min-w-0 text-left"
-                    >
-                      <div className="text-sm font-medium truncate">
-                        {i.description || i.type}
-                      </div>
-                      <div className="text-xs text-ink-faint mt-0.5">
-                        {i.type}
-                        {` · ${formatMonthShort(getTransactionMonth(i))}`}
-                        {i.rate ? ` · ${formatRate(i.rate)} ao mês` : ''}
-                        {yields > 0 ? ` · ${formatCurrency(yields)} recebidos` : ''}
-                      </div>
-                    </button>
-                    <div className="flex flex-col items-end gap-0.5 text-right">
-                      {/* Valor atual: aplicado + rendimentos recebidos. */}
-                      <div className="font-display font-semibold text-[14.5px]">
-                        {formatCurrencyShort(getTotalValue(i))}
-                      </div>
-                      {monthly > 0 && (
-                        <span className="text-xs text-money-in font-semibold">
-                          +{formatCurrency(monthly)}/mês
-                        </span>
-                      )}
-                      <YieldInput onAdd={(v) => actions.addYield(i.id, v)} />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => actions.removeTransaction(i.id)}
-                      title="Remover"
-                      aria-label={`Remover ${i.description || i.type}`}
-                      /* Always visible on touch — there is no hover to reveal it. */
-                      className="press text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
-                                 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
-                    >
-                      ×
-                    </button>
-                  </div>
-                )
-              })
+              investments.map((i) => (
+                <InvestmentRow
+                  key={i.id}
+                  item={i}
+                  goalName={i.goalId ? goalNames.get(i.goalId) : undefined}
+                  actions={actions}
+                  onEdit={startEdit}
+                />
+              ))
             )}
           </div>
         </div>
