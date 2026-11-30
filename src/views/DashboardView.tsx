@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { Donut } from '../components/Donut'
 import { StatCard } from '../components/StatCard'
 import { EmptyState } from '../components/EmptyState'
+import { BudgetCard } from '../components/BudgetCard'
 import { categoryBreakdown } from '../utils/breakdown'
+import { budgetLines, type MonthSummary } from '../utils/finance'
 import { categoryForType } from '../utils/categories'
 import { monthlyReturn } from '../utils/investments'
 import { sumTotalValue, getTotalValue } from '../utils/totals'
@@ -11,27 +13,16 @@ import {
   formatDateShort,
   formatPercent,
 } from '../utils/format'
-import type { Transaction, View } from '../types'
+import type { View } from '../types'
 
 interface Props {
-  expenses: Transaction[]
-  /* Everything applied up to and including this month. */
-  investments: Transaction[]
-  /* Applied in this month — already discounted from `balance`. */
-  investedThisMonth: number
-  salary: number
-  balance: number
+  summary: MonthSummary
+  budgets: Record<string, number>
   onNavigate: (view: View) => void
 }
 
-export function DashboardView({
-  expenses,
-  investments,
-  investedThisMonth,
-  salary,
-  balance,
-  onNavigate,
-}: Props) {
+export function DashboardView({ summary, budgets, onNavigate }: Props) {
+  const { expenses, investmentsToDate: investments, investedThisMonth, income, extras, balance } = summary
   const totalExpenses = useMemo(() => sumTotalValue(expenses), [expenses])
   /* Principal + rendimentos recebidos. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
@@ -49,7 +40,8 @@ export function DashboardView({
     [expenses],
   )
 
-  const expenseShare = salary > 0 ? (totalExpenses / salary) * 100 : 0
+  const budget = useMemo(() => budgetLines(expenses, budgets), [expenses, budgets])
+  const expenseShare = income > 0 ? (totalExpenses / income) * 100 : 0
 
   return (
     <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
@@ -58,7 +50,7 @@ export function DashboardView({
           label="Saldo livre"
           value={formatCurrencyShort(balance)}
           /* Spells out the math: renda − gastos − investido = o que sobrou. */
-          sub={`${formatCurrencyShort(salary)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
+          sub={`${formatCurrencyShort(income)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
           valueColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
           tag={balance >= 0 ? 'positivo' : 'negativo'}
           tagColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
@@ -66,9 +58,15 @@ export function DashboardView({
         />
         <StatCard
           label="Renda"
-          value={formatCurrencyShort(salary)}
-          sub={salary > 0 ? 'entrada mensal' : 'defina em Ajustes'}
-          tag="fixo"
+          value={formatCurrencyShort(income)}
+          sub={
+            income === 0
+              ? 'defina em Ajustes'
+              : extras > 0
+                ? `inclui ${formatCurrencyShort(extras)} de extras`
+                : 'entrada do mês'
+          }
+          tag={extras > 0 ? '+ extras' : 'fixo'}
           tagColor="#7c818b"
           tagBg="#f1f1ef"
         />
@@ -77,7 +75,7 @@ export function DashboardView({
           value={formatCurrencyShort(totalExpenses)}
           sub={`${expenses.length} ${expenses.length === 1 ? 'lançamento' : 'lançamentos'}`}
           valueColor="#e0554c"
-          tag={salary > 0 ? `${formatPercent(expenseShare)} da renda` : undefined}
+          tag={income > 0 ? `${formatPercent(expenseShare)} da renda` : undefined}
           tagColor="#e0554c"
           tagBg="#fceceb"
         />
@@ -96,6 +94,8 @@ export function DashboardView({
           tagBg="#eaf0fc"
         />
       </div>
+
+      {budget.length > 0 && <BudgetCard lines={budget} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-4">
         <div className="card p-5 sm:p-6">
@@ -144,8 +144,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('despesas')}
-              className="text-money-invest hover:text-[#3f6fd6] text-[12.5px] font-semibold
-                         transition-colors duration-150"
+              className="press text-money-invest hover:text-[#3f6fd6] text-[12.5px] font-semibold"
             >
               Ver tudo
             </button>

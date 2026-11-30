@@ -1,133 +1,99 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { LoginScreen } from './components/LoginScreen'
 import { MobileNav } from './components/MobileNav'
 import { Sidebar } from './components/Sidebar'
+import { Toaster } from './components/Toast'
 import { TopBar } from './components/TopBar'
+import { createActions } from './data/actions'
+import { changesFor, hasContent } from './data/changes'
+import { readLocalData } from './data/localRepository'
+import type { Repository } from './data/repository'
+import { useRepoState, useSession, type CloudUser } from './data/useSession'
+import { summarizeMonth } from './utils/finance'
 import { DashboardView } from './views/DashboardView'
 import { ExpensesView } from './views/ExpensesView'
 import { InvestmentsView } from './views/InvestmentsView'
 import { ReportsView } from './views/ReportsView'
 import { SettingsView } from './views/SettingsView'
-import { useLocalStorage } from './hooks/useLocalStorage'
-import { sumAmount, sumTotalValue } from './utils/totals'
-import {
-  currentMonthKey,
-  getTransactionMonth,
-  nextMonthKey,
-  type MonthKey,
-} from './utils/months'
-import type { Transaction, View, YieldEntry } from './types'
-
-const STORAGE_KEY = 'expense-tracker:transactions'
-const ACTIVE_MONTH_KEY = 'expense-tracker:active-month'
-const SALARY_KEY = 'expense-tracker:salary'
-const LEGACY_EXPENSES_KEY = 'expense-tracker:expenses'
+import type { AppData, MonthKey, View } from './types'
 
 export default function App() {
-  const [transactions, setTransactions] = useLocalStorage<Transaction[]>(STORAGE_KEY, [])
-  const [activeMonth, setActiveMonth] = useLocalStorage<MonthKey>(
-    ACTIVE_MONTH_KEY,
-    currentMonthKey(),
+  const session = useSession()
+  return (
+    <>
+      {session.status === 'loading' && <Splash />}
+      {session.status === 'signed-out' && <LoginScreen />}
+      {session.status === 'ready' && <Main repo={session.repo} user={session.user} />}
+      <Toaster />
+    </>
   )
-  const [salary, setSalary] = useLocalStorage<number>(SALARY_KEY, 0)
+}
+
+function Splash() {
+  return (
+    <div className="min-h-screen grid place-items-center text-sm text-ink-faint animate-fade-up">
+      Carregando…
+    </div>
+  )
+}
+
+function Main({ repo, user }: { repo: Repository; user?: CloudUser }) {
+  const state = useRepoState(repo)
+  if (!state?.ready) return <Splash />
+  return (
+    <Shell
+      repo={repo}
+      user={user}
+      data={state.data}
+      synced={state.synced}
+      pendingWrites={state.pendingWrites}
+    />
+  )
+}
+
+interface ShellProps {
+  repo: Repository
+  user?: CloudUser
+  data: AppData
+  synced: boolean
+  pendingWrites: boolean
+}
+
+function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const actions = useMemo(() => createActions(repo, () => dataRef.current), [repo])
 
   const [view, setView] = useState<View>('dashboard')
-  const [selectedMonth, setSelectedMonth] = useState<MonthKey>(activeMonth)
+  /* null = follow the open month, so closing a month moves the view along with it. */
+  const [pickedMonth, setPickedMonth] = useState<MonthKey | null>(null)
 
-  /* One-time migration from the previous schema. */
-  useEffect(() => {
-    if (transactions.length > 0) return
-    try {
-      const legacy = window.localStorage.getItem(LEGACY_EXPENSES_KEY)
-      if (!legacy) return
-      const parsed = JSON.parse(legacy) as Array<Omit<Transaction, 'kind'>>
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        setTransactions(parsed.map((t) => ({ ...t, kind: 'expense' })))
-        window.localStorage.removeItem(LEGACY_EXPENSES_KEY)
-      }
-    } catch {
-      /* best effort */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const expenses = useMemo(
-    () => transactions.filter((t) => t.kind === 'expense'),
-    [transactions],
-  )
-  const investments = useMemo(
-    () => transactions.filter((t) => t.kind === 'investment'),
-    [transactions],
-  )
-
-  /* Both kinds belong to the month whose salary paid for them. */
-  const expensesForSelectedMonth = useMemo(
-    () => expenses.filter((t) => getTransactionMonth(t) === selectedMonth),
-    [expenses, selectedMonth],
-  )
-
-  /* Applied in this month — comes out of this month's salary. */
-  const investmentsForSelectedMonth = useMemo(
-    () => investments.filter((t) => getTransactionMonth(t) === selectedMonth),
-    [investments, selectedMonth],
-  )
-
-  /* Everything applied up to and including this month — the carteira carries over. */
-  const investmentsToDate = useMemo(
-    () => investments.filter((t) => getTransactionMonth(t) <= selectedMonth),
-    [investments, selectedMonth],
-  )
-
+  const activeMonth = data.settings.activeMonth
+  const selectedMonth = pickedMonth ?? activeMonth
   const isMonthOpen = selectedMonth === activeMonth
+  const summary = useMemo(() => summarizeMonth(data, selectedMonth), [data, selectedMonth])
+  const activeSummary = useMemo(() => summarizeMonth(data, activeMonth), [data, activeMonth])
 
-  const totalExpenses = sumTotalValue(expensesForSelectedMonth)
-  /* Principal only — the yields never came out of the salary. */
-  const investedThisMonth = sumAmount(investmentsForSelectedMonth)
-  /* The salary pays for what you spent AND what you put away. */
-  const balance = salary - totalExpenses - investedThisMonth
-  /* Accumulated invested balance: principal + yields, growing every month. */
-  const investedToDate = sumTotalValue(investmentsToDate)
+  const expenses = useMemo(() => data.transactions.filter((t) => t.kind === 'expense'), [data])
 
-  /* New records are stamped with the open month so they stay grouped after it closes. */
-  const addTransaction = (t: Transaction) => {
-    setTransactions((prev) => [{ ...t, month: activeMonth }, ...prev])
-  }
+  /* Cloud is empty but this browser still has the old local data — offer to move it. */
+  const localToImport = useMemo(() => {
+    if (repo.mode !== 'cloud' || !synced || hasContent(data)) return null
+    const local = readLocalData()
+    return local && hasContent(local) ? local : null
+  }, [repo.mode, synced, data])
 
-  const removeTransaction = (id: string) => {
-    setTransactions((prev) => prev.filter((t) => t.id !== id))
-  }
-
-  const addYield = (id: string, amount: number) => {
-    const entry: YieldEntry = {
-      id: crypto.randomUUID(),
-      amount,
-      createdAt: new Date().toISOString(),
-    }
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, yields: [...(t.yields ?? []), entry] } : t)),
-    )
-  }
-
-  const closeMonth = () => {
-    const next = nextMonthKey(activeMonth)
-    setActiveMonth(next)
-    setSelectedMonth(next)
-  }
-
-  const goToActiveMonth = () => setSelectedMonth(activeMonth)
-
-  const newExpense = () => {
-    setSelectedMonth(activeMonth)
-    setView('despesas')
-  }
+  const selectMonth = (m: MonthKey) => setPickedMonth(m === activeMonth ? null : m)
+  const goToActiveMonth = () => setPickedMonth(null)
 
   return (
     <div className="flex min-h-screen w-full bg-canvas">
       <Sidebar
         view={view}
         onNavigate={setView}
-        salary={salary}
-        balance={balance}
-        invested={investedToDate}
+        income={summary.income}
+        balance={summary.balance}
+        invested={summary.investedToDate}
       />
 
       <main className="flex-1 min-w-0 flex flex-col">
@@ -135,71 +101,80 @@ export default function App() {
           view={view}
           selectedMonth={selectedMonth}
           activeMonth={activeMonth}
-          onSelectMonth={setSelectedMonth}
-          onCloseMonth={closeMonth}
-          onNewExpense={newExpense}
+          onSelectMonth={selectMonth}
+          onCloseMonth={actions.closeMonth}
+          onNewExpense={() => {
+            goToActiveMonth()
+            setView('despesas')
+          }}
         />
 
         {/* pb leaves room for the fixed bottom nav on mobile */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-28 lg:pb-14">
+          {localToImport && (
+            <div className="card max-w-[1120px] mb-4 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center gap-3 border-money-invest-line bg-money-invest-soft animate-fade-up">
+              <div className="flex-1 text-[13.5px]">
+                <div className="font-semibold">Encontramos dados salvos neste navegador</div>
+                <div className="text-ink-muted mt-0.5">
+                  {localToImport.transactions.length} lançamentos. Envie para a nuvem para vê-los
+                  em qualquer aparelho.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => repo.apply(changesFor(localToImport))}
+                className="press bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
+              >
+                Enviar para a nuvem
+              </button>
+            </div>
+          )}
+
           {view === 'dashboard' && (
             <DashboardView
-              expenses={expensesForSelectedMonth}
-              investments={investmentsToDate}
-              investedThisMonth={investedThisMonth}
-              salary={salary}
-              balance={balance}
+              summary={summary}
+              budgets={data.settings.budgets}
               onNavigate={setView}
             />
           )}
 
           {view === 'despesas' && (
             <ExpensesView
-              expenses={expensesForSelectedMonth}
+              expenses={summary.expenses}
+              budgets={data.settings.budgets}
               selectedMonth={selectedMonth}
               activeMonth={activeMonth}
               isMonthOpen={isMonthOpen}
-              onAdd={addTransaction}
-              onRemove={removeTransaction}
+              actions={actions}
               onGoToActiveMonth={goToActiveMonth}
             />
           )}
 
           {view === 'investimentos' && (
             <InvestmentsView
-              investments={investmentsToDate}
-              investedThisMonth={investedThisMonth}
+              investments={summary.investmentsToDate}
+              investedThisMonth={summary.investedThisMonth}
               selectedMonth={selectedMonth}
               activeMonth={activeMonth}
               isMonthOpen={isMonthOpen}
-              onAdd={addTransaction}
-              onRemove={removeTransaction}
-              onAddYield={addYield}
+              actions={actions}
               onGoToActiveMonth={goToActiveMonth}
             />
           )}
 
           {view === 'relatorios' && (
-            <ReportsView
-              expensesForMonth={expensesForSelectedMonth}
-              allExpenses={expenses}
-              investedThisMonth={investedThisMonth}
-              investedToDate={investedToDate}
-              salary={salary}
-              balance={balance}
-              selectedMonth={selectedMonth}
-            />
+            <ReportsView summary={summary} allExpenses={expenses} selectedMonth={selectedMonth} />
           )}
 
           {view === 'ajustes' && (
             <SettingsView
-              salary={salary}
-              balance={balance}
-              investedThisMonth={investedThisMonth}
-              investedToDate={investedToDate}
-              selectedMonth={selectedMonth}
-              allTransactions={transactions}
-              onSaveSalary={setSalary}
+              data={data}
+              activeSummary={activeSummary}
+              actions={actions}
+              mode={repo.mode}
+              user={user}
+              synced={synced}
+              pendingWrites={pendingWrites}
             />
           )}
         </div>

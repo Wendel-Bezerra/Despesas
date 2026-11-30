@@ -4,31 +4,28 @@ import { ExportButton } from '../components/ExportButton'
 import { categoryBreakdown } from '../utils/breakdown'
 import { formatCurrencyShort, formatPercent } from '../utils/format'
 import { formatMonthShort, getTransactionMonth, monthWindow, type MonthKey } from '../utils/months'
-import { getTotalValue, sumTotalValue } from '../utils/totals'
+import { getTotalValue } from '../utils/totals'
+import type { MonthSummary } from '../utils/finance'
 import type { Transaction } from '../types'
 
 const TREND_MONTHS = 6
 
 interface Props {
-  expensesForMonth: Transaction[]
+  summary: MonthSummary
   allExpenses: Transaction[]
-  investedThisMonth: number
-  investedToDate: number
-  salary: number
-  balance: number
   selectedMonth: MonthKey
 }
 
-export function ReportsView({
-  expensesForMonth,
-  allExpenses,
-  investedThisMonth,
-  investedToDate,
-  salary,
-  balance,
-  selectedMonth,
-}: Props) {
-  const totalExpenses = useMemo(() => sumTotalValue(expensesForMonth), [expensesForMonth])
+export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
+  const {
+    expenses: expensesForMonth,
+    totalExpenses,
+    investedThisMonth,
+    investedToDate,
+    income,
+    extras,
+    balance,
+  } = summary
   const legend = useMemo(() => categoryBreakdown(expensesForMonth), [expensesForMonth])
 
   /* Real totals per month, oldest first — no synthetic history. */
@@ -62,9 +59,11 @@ export function ReportsView({
         <div className="bg-money-in-soft border border-money-in-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#3b7a5a] font-medium">Entrou</div>
           <div className="stat-value text-[26px] text-money-in mt-2.5">
-            {formatCurrencyShort(salary)}
+            {formatCurrencyShort(income)}
           </div>
-          <div className="text-xs text-[#3b7a5a]/70 mt-[5px]">salário do mês</div>
+          <div className="text-xs text-[#3b7a5a]/70 mt-[5px]">
+            {extras > 0 ? `salário + ${formatCurrencyShort(extras)} de extras` : 'salário do mês'}
+          </div>
         </div>
         <div className="bg-money-out-soft border border-money-out-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#a8483f] font-medium">Saiu</div>

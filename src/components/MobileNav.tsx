@@ -21,8 +21,8 @@ export function MobileNav({ view, onNavigate }: Props) {
             key={item.key}
             type="button"
             onClick={() => onNavigate(item.key)}
-            className={`flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium
-                        transition-colors duration-150 ${
+            className={`press flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium
+                        ${
                           active ? 'text-ink' : 'text-[#a9adb5]'
                         }`}
           >

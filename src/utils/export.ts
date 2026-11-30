@@ -1,7 +1,7 @@
 import type { Transaction, ExportFormat } from '../types'
 import { getYieldTotal, getTotalValue } from './totals'
 
-const triggerDownload = (content: string, filename: string, mime: string) => {
+export const downloadFile = (content: string, filename: string, mime: string) => {
   const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -17,7 +17,7 @@ const triggerDownload = (content: string, filename: string, mime: string) => {
 const ptBRNumber = (n: number): string => n.toFixed(2).replace('.', ',')
 
 /* CSV pt-BR: ';' delimiter, ',' decimal, CRLF, BOM, all fields quoted to avoid edge cases */
-const toCSV = (items: Transaction[]): string => {
+export const toCSV = (items: Transaction[]): string => {
   const DELIM = ';'
   const EOL = '\r\n'
   const escape = (v: string) => `"${v.replace(/"/g, '""')}"`
@@ -48,9 +48,9 @@ export const exportTransactions = (
   const timestamp = new Date().toISOString().slice(0, 10)
   if (format === 'csv') {
     const csv = '﻿' + toCSV(items)
-    triggerDownload(csv, `${filenamePrefix}-${timestamp}.csv`, 'text/csv;charset=utf-8')
+    downloadFile(csv, `${filenamePrefix}-${timestamp}.csv`, 'text/csv;charset=utf-8')
   } else {
-    triggerDownload(
+    downloadFile(
       JSON.stringify(items, null, 2),
       `${filenamePrefix}-${timestamp}.json`,
       'application/json;charset=utf-8',

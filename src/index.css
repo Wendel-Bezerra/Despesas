@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
   html,
   body,
   #root {
@@ -11,6 +16,7 @@
 
   body {
     @apply bg-canvas text-ink font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
 
   input,
@@ -23,6 +29,11 @@
   input:focus,
   select:focus {
     outline: none;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #4f7ce6;
+    outline-offset: 2px;
   }
 
   ::-webkit-scrollbar {
@@ -53,10 +64,79 @@
   }
 
   .stat-value {
-    @apply font-display font-semibold tracking-[-0.03em];
+    @apply font-display font-semibold tracking-[-0.03em] tabular-nums;
   }
 
   .card-title {
     @apply font-display text-base font-semibold;
+  }
+
+  /* Anything pressable: the scale confirms the tap landed. Colors keep their own, softer curve. */
+  .press {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      opacity 150ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /* Hold-to-confirm: slow linear fill while deciding, fast snap back on release. */
+  .hold-fill {
+    position: absolute;
+    inset: 0;
+    background: rgba(224, 85, 76, 0.16);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 200ms var(--ease-out);
+  }
+  .hold[data-holding='true'] .hold-fill {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path var(--hold-ms, 1200ms) linear;
+  }
+
+  .toast {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 220ms var(--ease-out);
+  }
+  .toast[data-shown='true'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Swapping a label ('Salvar' → 'Salvo ✓'): blur bridges the two states into one. */
+  .swap-in {
+    animation: swapIn 200ms var(--ease-out);
+  }
+}
+
+@keyframes swapIn {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes fadeOnly {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Fewer, gentler — keep the fades that help, drop the movement. */
+  .animate-fade-up {
+    animation-name: fadeOnly;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .toast {
+    transform: none;
   }
 }

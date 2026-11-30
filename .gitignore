@@ -10,3 +10,11 @@ dist
 
 # Protótipo de design usado como referência para a UI (não faz parte do app)
 App de controle de despesas/
+
+# Firebase CLI
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Vercel
+.vercel
