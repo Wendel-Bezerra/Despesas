@@ -16,20 +16,29 @@ import {
 } from '../utils/finance'
 import { categoryForType } from '../utils/categories'
 import { monthlyReturn } from '../utils/investments'
-import { formatMonthLabel } from '../utils/months'
+import { faturasFor } from '../utils/cards'
+import { formatMonthLabel, type MonthKey } from '../utils/months'
 import { sumTotalValue, getTotalValue } from '../utils/totals'
 import { formatCurrencyShort, formatDateShort, formatPercent } from '../utils/format'
 import type { AppData, View } from '../types'
 
 interface Props {
   data: AppData
+  selectedMonth: MonthKey
   summary: MonthSummary
   isMonthOpen: boolean
   actions: Actions
   onNavigate: (view: View) => void
 }
 
-export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate }: Props) {
+export function DashboardView({
+  data,
+  selectedMonth,
+  summary,
+  isMonthOpen,
+  actions,
+  onNavigate,
+}: Props) {
   const {
     expenses,
     investmentsToDate: investments,
@@ -61,8 +70,14 @@ export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate 
   const today = todayISO()
   const bills = useMemo(() => billsFor(expenses, today), [expenses, today])
   const unpaid = bills.filter((b) => b.status !== 'paid')
-  const unpaidTotal = unpaid.reduce((s, b) => s + b.tx.amount, 0)
-  const anyOverdue = unpaid.some((b) => b.status === 'overdue')
+  /* Card faturas are bills too: one line per card, paid as a whole. */
+  const faturas = useMemo(() => faturasFor(data, selectedMonth), [data, selectedMonth])
+  const unpaidFaturas = faturas.filter((f) => !f.paid)
+  const unpaidTotal =
+    unpaid.reduce((s, b) => s + b.tx.amount, 0) + unpaidFaturas.reduce((s, f) => s + f.total, 0)
+  const anyOverdue =
+    unpaid.some((b) => b.status === 'overdue') || unpaidFaturas.some((f) => f.dueDate < today)
+  const hasBills = bills.length > 0 || faturas.length > 0
 
   const goals = useMemo(() => data.goals.map((g) => goalProgress(g, data)), [data])
 
@@ -135,13 +150,13 @@ export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate 
 
       {budget.length > 0 && <BudgetCard lines={budget} />}
 
-      {(bills.length > 0 || goals.length > 0) && (
+      {(hasBills || goals.length > 0) && (
         <div
           className={`grid grid-cols-1 gap-4 ${
-            bills.length > 0 && goals.length > 0 ? 'lg:grid-cols-2' : ''
+            hasBills && goals.length > 0 ? 'lg:grid-cols-2' : ''
           }`}
         >
-          {bills.length > 0 && (
+          {hasBills && (
             <div className="card p-5 sm:p-6">
               <div className="flex items-baseline justify-between mb-3">
                 <h3 className="card-title">Contas do mês</h3>
@@ -150,10 +165,37 @@ export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate 
                     anyOverdue ? 'text-money-out font-semibold' : 'text-[#8a8f99]'
                   }`}
                 >
-                  {unpaid.length === 0 ? 'tudo pago ✓' : `${formatCurrencyShort(unpaidTotal)} a pagar`}
+                  {unpaidTotal === 0 ? 'tudo pago ✓' : `${formatCurrencyShort(unpaidTotal)} a pagar`}
                 </span>
               </div>
               <div className="flex flex-col">
+                {faturas.map((f) => (
+                  <div
+                    key={f.card.id}
+                    className="flex items-center gap-3 py-2 border-b border-[#f1f0ea] last:border-0"
+                  >
+                    <span className="w-2 h-5 rounded-full flex-none" style={{ background: f.card.color }} />
+                    <span
+                      className={`flex-1 min-w-0 text-[13.5px] truncate ${
+                        f.paid ? 'text-ink-faint line-through' : ''
+                      }`}
+                    >
+                      Fatura {f.card.name}
+                      <span className="text-ink-faint">
+                        {' '}
+                        · {f.items.length} {f.items.length === 1 ? 'compra' : 'compras'}
+                      </span>
+                    </span>
+                    <span className="text-[13px] font-semibold tabular-nums">
+                      {formatCurrencyShort(f.total)}
+                    </span>
+                    <PaidToggle
+                      t={{ id: f.card.id, kind: 'expense', type: '', amount: f.total, createdAt: '', dueDate: f.dueDate, paid: f.paid }}
+                      today={today}
+                      onToggle={() => actions.toggleFaturaPaid(f.card.id, f.month)}
+                    />
+                  </div>
+                ))}
                 {bills.slice(0, 6).map(({ tx }) => (
                   <div
                     key={tx.id}
@@ -328,6 +370,7 @@ export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate 
                   </div>
                   <div className="text-[11.5px] text-ink-faint mt-1 tabular-nums">
                     {c.installments > 0 ? `${formatCurrencyShort(c.installments)} parcelas · ` : ''}
+                    {c.cards > 0 ? `${formatCurrencyShort(c.cards)} no cartão · ` : ''}
                     {formatCurrencyShort(c.fixed)} fixas
                     {c.income > 0 ? ` · ${formatPercent(share)} da renda` : ''}
                   </div>

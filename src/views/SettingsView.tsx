@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CardSection } from '../components/CardSection'
 import { CategorySection } from '../components/CategorySection'
 import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
@@ -36,6 +37,7 @@ export function SettingsView(props: Props) {
     <div className="max-w-[640px] flex flex-col gap-4 animate-fade-up">
       <IncomeSection {...props} />
       <RecurringSection {...props} />
+      <CardSection settings={props.data.settings} actions={props.actions} />
       <CategorySection settings={props.data.settings} actions={props.actions} />
       <BudgetSection {...props} />
       <DataSection {...props} />

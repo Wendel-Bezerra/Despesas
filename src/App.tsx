@@ -137,6 +137,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
           {view === 'dashboard' && (
             <DashboardView
               data={data}
+              selectedMonth={selectedMonth}
               summary={summary}
               isMonthOpen={isMonthOpen}
               actions={actions}

@@ -242,6 +242,8 @@ export interface Commitment {
   income: number
   installments: number
   fixed: number
+  /* One-off card purchases already sitting in that fatura */
+  cards: number
   total: number
 }
 
@@ -253,17 +255,26 @@ export const commitmentsAhead = (data: AppData, count = 3): Commitment[] => {
     const month = shiftMonthKey(from, i + 1)
     let installments = 0
     let launchedFixed = 0
+    let cards = 0
     for (const t of data.transactions) {
       if (t.kind !== 'expense' || getTransactionMonth(t) !== month) continue
       if (t.installment) installments += t.amount
       else if (t.recurringId) launchedFixed += t.amount
+      else if (t.cardId) cards += t.amount
     }
     const applied = new Set(monthRecord(data, month).recurringApplied ?? [])
     const pendingFixed = data.recurring
       .filter((r) => r.active && !applied.has(r.id))
       .reduce((s, r) => s + r.amount, 0)
     const fixed = launchedFixed + pendingFixed
-    return { month, income: incomeFor(data, month), installments, fixed, total: installments + fixed }
+    return {
+      month,
+      income: incomeFor(data, month),
+      installments,
+      fixed,
+      cards,
+      total: installments + fixed + cards,
+    }
   })
 }
 
