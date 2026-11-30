@@ -36,7 +36,7 @@ describe('categorias personalizadas', () => {
     expect(categoryForType('PETS').color).toBe('#e46b9a')
     expect(activeCategories().map((c) => c.key)).not.toContain('educacao')
     expect(allCategories().map((c) => c.key)).toContain('educacao')
-    expect(activeCategories().at(-1)?.key).toBe('outros')
+    expect(activeCategories().slice(-1)[0].key).toBe('outros')
     expect(categoryBreakdown([exp('Pets', 50)])[0].key).toBe('pets')
     expect(softOf('#000000')).toBe('#e0e0e0')
     registerCategories()

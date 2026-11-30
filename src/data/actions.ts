@@ -9,7 +9,17 @@ import {
   monthRecord,
 } from '../utils/finance'
 import type { CustomCategory } from '../utils/categories'
-import type { AppData, Change, Goal, IncomeEntry, RecurringExpense, Transaction } from '../types'
+import { formatMonthLabel } from '../utils/months'
+import type {
+  AppData,
+  Change,
+  CreditCard,
+  Goal,
+  IncomeEntry,
+  MonthKey,
+  RecurringExpense,
+  Transaction,
+} from '../types'
 
 export type Actions = ReturnType<typeof createActions>
 
@@ -24,9 +34,13 @@ export const createActions = (repo: Repository, get: () => AppData) => {
   }
 
   return {
-    /* New records are stamped with the open month so they stay grouped after it closes. */
+    /* New records are stamped with the open month so they stay grouped after it closes.
+       A card purchase may carry a later month — the fatura it will be paid in. */
     addTransaction(t: Transaction) {
-      send([{ op: 'putTransaction', value: { ...t, month: get().settings.activeMonth } }])
+      const active = get().settings.activeMonth
+      const month = t.month && t.month > active ? t.month : active
+      send([{ op: 'putTransaction', value: { ...t, month } }])
+      if (month !== active) toast(`Lançada na fatura de ${formatMonthLabel(month)}`)
     },
 
     updateTransaction(t: Transaction) {
@@ -34,16 +48,54 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       toast('Alteração salva')
     },
 
-    /* A purchase split into `count` parcels, the first one in the open month. */
+    /* A purchase split into `count` parcels, the first one in the open month (or in the card's
+       next fatura, when `firstMonth` is later). */
     addInstallments(
       base: Omit<Transaction, 'id' | 'amount' | 'month' | 'createdAt' | 'installment'>,
       total: number,
       count: number,
       day: number,
+      firstMonth?: MonthKey,
     ) {
-      const parcels = buildInstallments(base, total, count, get().settings.activeMonth, day)
+      const active = get().settings.activeMonth
+      const first = firstMonth && firstMonth > active ? firstMonth : active
+      const parcels = buildInstallments(base, total, count, first, day)
       send(parcels.map((value): Change => ({ op: 'putTransaction', value })))
-      toast(`Compra lançada em ${count} parcelas`)
+      toast(
+        first === active
+          ? `Compra lançada em ${count} parcelas`
+          : `${count} parcelas, a 1ª na fatura de ${formatMonthLabel(first)}`,
+      )
+    },
+
+    toggleFaturaPaid(cardId: string, month: MonthKey) {
+      const data = get()
+      const rec = monthRecord(data, month)
+      const paid = new Set(rec.cardsPaid ?? [])
+      if (paid.has(cardId)) paid.delete(cardId)
+      else paid.add(cardId)
+      send([{ op: 'putMonth', key: month, value: { ...rec, cardsPaid: [...paid] } }])
+    },
+
+    saveCard(card: CreditCard) {
+      const s = get().settings
+      const list = s.cards ?? []
+      const exists = list.some((c) => c.id === card.id)
+      send([
+        {
+          op: 'putSettings',
+          value: { ...s, cards: exists ? list.map((c) => (c.id === card.id ? card : c)) : [...list, card] },
+        },
+      ])
+    },
+
+    /* Purchases keep their cardId; they just stop being grouped into a fatura. */
+    removeCard(id: string) {
+      const s = get().settings
+      send([{ op: 'putSettings', value: { ...s, cards: (s.cards ?? []).filter((c) => c.id !== id) } }])
+      toast('Cartão removido', {
+        action: { label: 'Desfazer', onClick: () => send([{ op: 'putSettings', value: s }]) },
+      })
     },
 
     /* Removing a parcel removes the whole purchase — a half-deleted purchase is never what you want. */

@@ -56,6 +56,8 @@ export interface Transaction {
   /* Expenses only — 'YYYY-MM-DD'. Bills with a due date can be marked as paid. */
   dueDate?: string
   paid?: boolean
+  /* Expenses only — bought on this credit card. `month` is then the month the fatura is due. */
+  cardId?: string
 }
 
 export interface IncomeEntry {
@@ -71,6 +73,19 @@ export interface MonthRecord {
   closedAt?: string
   /* Recurring ids already launched in this month — deleting the generated expense must not resurrect it. */
   recurringApplied?: string[]
+  /* Credit cards whose fatura due this month was paid */
+  cardsPaid?: string[]
+}
+
+export interface CreditCard {
+  id: string
+  name: string
+  color: string
+  /* Purchases on or after this day go to the next fatura */
+  closingDay: number
+  dueDay: number
+  limit?: number
+  createdAt: string
 }
 
 export interface RecurringExpense {
@@ -109,6 +124,7 @@ export interface Settings {
   customCategories?: CustomCategory[]
   /* Built-in category keys the user doesn't use — hidden from the pickers */
   hiddenCategories?: string[]
+  cards?: CreditCard[]
 }
 
 export interface AppData {

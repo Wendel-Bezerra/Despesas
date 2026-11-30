@@ -9,7 +9,9 @@ import { formatCurrency, formatCurrencyShort, formatDateShort } from '../utils/f
 import { formatMoneyInput, parseMoney } from '../utils/money'
 import { formatMonthLabel, type MonthKey } from '../utils/months'
 import { getTotalValue, sumTotalValue } from '../utils/totals'
-import type { Transaction } from '../types'
+import { FaturasCard } from '../components/FaturasCard'
+import { faturaMonth } from '../utils/cards'
+import type { AppData, Transaction } from '../types'
 
 /* 'YYYY-MM-DD' in local time — `toISOString` would shift the day in UTC-3. */
 const toDateInput = (d: Date): string => {
@@ -21,6 +23,7 @@ const toDateInput = (d: Date): string => {
 const toISO = (dateInput: string): string => new Date(`${dateInput}T12:00:00`).toISOString()
 
 interface Props {
+  data: AppData
   expenses: Transaction[]
   budgets: Record<string, number>
   selectedMonth: MonthKey
@@ -31,6 +34,7 @@ interface Props {
 }
 
 export function ExpensesView({
+  data,
   expenses,
   budgets,
   selectedMonth,
@@ -47,6 +51,10 @@ export function ExpensesView({
   const [query, setQuery] = useState('')
   /* 1 = à vista */
   const [parcels, setParcels] = useState(1)
+  /* '' = dinheiro / débito / pix */
+  const [cardId, setCardId] = useState('')
+  const cards = data.settings.cards ?? []
+  const card = cards.find((c) => c.id === cardId)
   const descRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -84,9 +92,13 @@ export function ExpensesView({
   const limit = budgets[category] ?? 0
   const isSplit = !editing && parcels > 1
   /* With parcels, only the first one lands in this month's budget. */
-  const thisMonthPart = parsedAmount > 0 ? (isSplit ? parsedAmount / parcels : parsedAmount) : 0
+  const targetMonth = card ? faturaMonth(card, date) : activeMonth
+  const landsLater = !editing && targetMonth > activeMonth
+  const thisMonthPart =
+    parsedAmount > 0 && !landsLater ? (isSplit ? parsedAmount / parcels : parsedAmount) : 0
   const afterThis = spentInCategory + thisMonthPart
   const today = todayISO()
+  const cardNames = new Map(cards.map((c) => [c.id, `💳 ${c.name}`]))
 
   const resetForm = () => {
     setEditing(null)
@@ -102,6 +114,7 @@ export function ExpensesView({
     setAmount(formatMoneyInput(t.amount))
     setDate(toDateInput(new Date(t.createdAt)))
     setCategory(categoryForType(t.type).key)
+    setCardId(t.cardId ?? '')
     descRef.current?.focus()
   }
 
@@ -109,19 +122,24 @@ export function ExpensesView({
     if (!canSubmit) return
     const label = categoryLabel(category)
     if (editing) {
+      /* Moving a purchase to another card (or another day) can move it to another fatura. */
+      const moved = card && (card.id !== editing.cardId || toISO(date) !== editing.createdAt)
       actions.updateTransaction({
         ...editing,
         type: label,
         description: description.trim(),
         amount: parsedAmount,
         createdAt: toISO(date),
+        cardId: card?.id,
+        ...(moved && !editing.installment ? { month: faturaMonth(card, date) } : {}),
       })
     } else if (isSplit) {
       actions.addInstallments(
-        { kind: 'expense', type: label, description: description.trim() },
+        { kind: 'expense', type: label, description: description.trim(), cardId: card?.id },
         parsedAmount,
         parcels,
         Number(date.slice(8, 10)),
+        card ? targetMonth : undefined,
       )
     } else {
       actions.addTransaction({
@@ -131,6 +149,7 @@ export function ExpensesView({
         description: description.trim(),
         amount: parsedAmount,
         createdAt: toISO(date),
+        ...(card ? { cardId: card.id, month: targetMonth } : {}),
       })
     }
     resetForm()
@@ -141,6 +160,7 @@ export function ExpensesView({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 max-w-[1120px] items-start animate-fade-up">
+      <div className="flex flex-col gap-4">
       {showForm ? (
         <form
           onSubmit={(e) => {
@@ -195,6 +215,32 @@ export function ExpensesView({
               />
             </div>
           </div>
+
+          {cards.length > 0 && (
+            <div className="mt-3.5">
+              <label className="field-label" htmlFor="pay-with">
+                Pagar com
+              </label>
+              <select
+                id="pay-with"
+                value={cardId}
+                onChange={(e) => setCardId(e.target.value)}
+                className="field cursor-pointer"
+              >
+                <option value="">Dinheiro, débito ou Pix</option>
+                {cards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Cartão {c.name}
+                  </option>
+                ))}
+              </select>
+              {landsLater && (
+                <p className="text-[12px] text-ink-faint mt-1.5">
+                  Entra na fatura de {formatMonthLabel(targetMonth)}, que vence dia {card?.dueDay}.
+                </p>
+              )}
+            </div>
+          )}
 
           {!editing && (
             <div className="mt-3.5">
@@ -296,6 +342,8 @@ export function ExpensesView({
           </button>
         </div>
       )}
+      <FaturasCard data={data} actions={actions} />
+      </div>
 
       <div className="card px-5 sm:px-6 pt-2 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
@@ -365,6 +413,7 @@ export function ExpensesView({
                       {cat.label} · {formatDateShort(t.createdAt)}
                       {t.recurringId ? ' · fixa' : ''}
                       {t.installment ? ` · parcela ${t.installment.index}/${t.installment.count}` : ''}
+                      {t.cardId ? ` · ${cardNames.get(t.cardId) ?? 'cartão'}` : ''}
                     </span>
                   </span>
                   <span className="font-display font-semibold text-[14.5px] text-money-out tabular-nums">

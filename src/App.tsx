@@ -146,6 +146,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
 
           {view === 'despesas' && (
             <ExpensesView
+              data={data}
               expenses={summary.expenses}
               budgets={data.settings.budgets}
               selectedMonth={selectedMonth}
