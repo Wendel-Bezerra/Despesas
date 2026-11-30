@@ -3,28 +3,46 @@ import { Donut } from '../components/Donut'
 import { StatCard } from '../components/StatCard'
 import { EmptyState } from '../components/EmptyState'
 import { BudgetCard } from '../components/BudgetCard'
+import { PaidToggle } from './ExpensesView'
+import type { Actions } from '../data/actions'
 import { categoryBreakdown } from '../utils/breakdown'
-import { budgetLines, type MonthSummary } from '../utils/finance'
+import {
+  billsFor,
+  budgetLines,
+  commitmentsAhead,
+  goalProgress,
+  todayISO,
+  type MonthSummary,
+} from '../utils/finance'
 import { categoryForType } from '../utils/categories'
 import { monthlyReturn } from '../utils/investments'
+import { formatMonthLabel } from '../utils/months'
 import { sumTotalValue, getTotalValue } from '../utils/totals'
-import {
-  formatCurrencyShort,
-  formatDateShort,
-  formatPercent,
-} from '../utils/format'
-import type { View } from '../types'
+import { formatCurrencyShort, formatDateShort, formatPercent } from '../utils/format'
+import type { AppData, View } from '../types'
 
 interface Props {
+  data: AppData
   summary: MonthSummary
-  budgets: Record<string, number>
+  isMonthOpen: boolean
+  actions: Actions
   onNavigate: (view: View) => void
 }
 
-export function DashboardView({ summary, budgets, onNavigate }: Props) {
-  const { expenses, investmentsToDate: investments, investedThisMonth, income, extras, balance } = summary
+export function DashboardView({ data, summary, isMonthOpen, actions, onNavigate }: Props) {
+  const {
+    expenses,
+    investmentsToDate: investments,
+    investedThisMonth,
+    income,
+    extras,
+    withdrawn,
+    balance,
+    savingsRate,
+  } = summary
+  const budgets = data.settings.budgets
   const totalExpenses = useMemo(() => sumTotalValue(expenses), [expenses])
-  /* Principal + rendimentos recebidos. */
+  /* Principal + rendimentos − resgates. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
     () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
@@ -33,15 +51,26 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
   const legend = useMemo(() => categoryBreakdown(expenses), [expenses])
 
   const recent = useMemo(
-    () =>
-      [...expenses]
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 6),
+    () => [...expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6),
     [expenses],
   )
 
   const budget = useMemo(() => budgetLines(expenses, budgets), [expenses, budgets])
   const expenseShare = income > 0 ? (totalExpenses / income) * 100 : 0
+
+  const today = todayISO()
+  const bills = useMemo(() => billsFor(expenses, today), [expenses, today])
+  const unpaid = bills.filter((b) => b.status !== 'paid')
+  const unpaidTotal = unpaid.reduce((s, b) => s + b.tx.amount, 0)
+  const anyOverdue = unpaid.some((b) => b.status === 'overdue')
+
+  const goals = useMemo(() => data.goals.map((g) => goalProgress(g, data)), [data])
+
+  /* Only the open month looks ahead — a closed month's "next months" already happened. */
+  const ahead = useMemo(() => (isMonthOpen ? commitmentsAhead(data, 3) : []), [data, isMonthOpen])
+  const hasAhead = ahead.some((c) => c.total > 0)
+
+  const positive = balance >= 0
 
   return (
     <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
@@ -50,11 +79,18 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
           label="Saldo livre"
           value={formatCurrencyShort(balance)}
           /* Spells out the math: renda − gastos − investido = o que sobrou. */
-          sub={`${formatCurrencyShort(income)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
-          valueColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
-          tag={balance >= 0 ? 'positivo' : 'negativo'}
-          tagColor={balance >= 0 ? '#1f9d5f' : '#e0554c'}
-          tagBg={balance >= 0 ? '#e7f5ee' : '#fceceb'}
+          sub={`${formatCurrencyShort(income + withdrawn)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
+          valueColor={positive ? '#1f9d5f' : '#e0554c'}
+          /* Taxa de poupança: a parte da renda que não virou gasto. */
+          tag={
+            savingsRate === null
+              ? positive
+                ? 'positivo'
+                : 'negativo'
+              : `poupou ${formatPercent(Math.max(0, savingsRate))}`
+          }
+          tagColor={positive ? '#1f9d5f' : '#e0554c'}
+          tagBg={positive ? '#e7f5ee' : '#fceceb'}
         />
         <StatCard
           label="Renda"
@@ -64,7 +100,9 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
               ? 'defina em Ajustes'
               : extras > 0
                 ? `inclui ${formatCurrencyShort(extras)} de extras`
-                : 'entrada do mês'
+                : withdrawn > 0
+                  ? `+ ${formatCurrencyShort(withdrawn)} de resgates`
+                  : 'entrada do mês'
           }
           tag={extras > 0 ? '+ extras' : 'fixo'}
           tagColor="#7c818b"
@@ -96,6 +134,86 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
       </div>
 
       {budget.length > 0 && <BudgetCard lines={budget} />}
+
+      {(bills.length > 0 || goals.length > 0) && (
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            bills.length > 0 && goals.length > 0 ? 'lg:grid-cols-2' : ''
+          }`}
+        >
+          {bills.length > 0 && (
+            <div className="card p-5 sm:p-6">
+              <div className="flex items-baseline justify-between mb-3">
+                <h3 className="card-title">Contas do mês</h3>
+                <span
+                  className={`text-[12.5px] tabular-nums ${
+                    anyOverdue ? 'text-money-out font-semibold' : 'text-[#8a8f99]'
+                  }`}
+                >
+                  {unpaid.length === 0 ? 'tudo pago ✓' : `${formatCurrencyShort(unpaidTotal)} a pagar`}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                {bills.slice(0, 6).map(({ tx }) => (
+                  <div
+                    key={tx.id}
+                    className="flex items-center gap-3 py-2 border-b border-[#f1f0ea] last:border-0"
+                  >
+                    <span
+                      className={`flex-1 min-w-0 text-[13.5px] truncate ${
+                        tx.paid ? 'text-ink-faint line-through' : ''
+                      }`}
+                    >
+                      {tx.description || tx.type}
+                    </span>
+                    <span className="text-[13px] font-semibold tabular-nums">
+                      {formatCurrencyShort(tx.amount)}
+                    </span>
+                    <PaidToggle t={tx} today={today} onToggle={actions.togglePaid} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {goals.length > 0 && (
+            <div className="card p-5 sm:p-6">
+              <div className="flex items-baseline justify-between mb-3.5">
+                <h3 className="card-title">Metas</h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('metas')}
+                  className="press text-money-invest hover:text-[#3f6fd6] text-[12.5px] font-semibold"
+                >
+                  Ver metas
+                </button>
+              </div>
+              <div className="flex flex-col gap-3.5">
+                {goals.slice(0, 4).map((p) => (
+                  <div key={p.goal.id}>
+                    <div className="flex justify-between gap-3 text-[13px] mb-1.5 tabular-nums">
+                      <span className="font-medium truncate">{p.goal.name}</span>
+                      <span className="text-ink-muted whitespace-nowrap">
+                        {formatCurrencyShort(p.saved)} de {formatCurrencyShort(p.target)}
+                      </span>
+                    </div>
+                    <div className="h-2 bg-[#f2f1ec] rounded-md overflow-hidden">
+                      <div
+                        className="h-full w-full rounded-md origin-left transition-transform duration-500"
+                        style={{
+                          transform: `scaleX(${p.ratio})`,
+                          background: p.done ? '#1f9d5f' : '#4f7ce6',
+                          transitionTimingFunction: 'var(--ease-out)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-4">
         <div className="card p-5 sm:p-6">
@@ -174,6 +292,7 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
                       </div>
                       <div className="text-[11.5px] text-ink-faint">
                         {cat.label} · {formatDateShort(t.createdAt)}
+                        {t.installment ? ` · ${t.installment.index}/${t.installment.count}` : ''}
                       </div>
                     </div>
                     <span className="font-display font-semibold text-[13.5px] text-money-out">
@@ -186,6 +305,38 @@ export function DashboardView({ summary, budgets, onNavigate }: Props) {
           )}
         </div>
       </div>
+
+      {hasAhead && (
+        <div className="card p-5 sm:p-6">
+          <div className="flex items-baseline justify-between mb-1">
+            <h3 className="card-title">Próximos meses</h3>
+            <span className="text-[12.5px] text-[#8a8f99]">já comprometido</span>
+          </div>
+          <p className="text-[12.5px] text-ink-faint mb-4">
+            Parcelas lançadas e despesas fixas que entram quando cada mês abrir.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {ahead.map((c) => {
+              const share = c.income > 0 ? (c.total / c.income) * 100 : 0
+              return (
+                <div key={c.month} className="rounded-xl bg-[#f7f7f4] px-4 py-3.5">
+                  <div className="text-[12.5px] text-ink-muted capitalize">
+                    {formatMonthLabel(c.month)}
+                  </div>
+                  <div className="font-display font-semibold text-[19px] mt-1 tabular-nums text-money-out">
+                    {formatCurrencyShort(c.total)}
+                  </div>
+                  <div className="text-[11.5px] text-ink-faint mt-1 tabular-nums">
+                    {c.installments > 0 ? `${formatCurrencyShort(c.installments)} parcelas · ` : ''}
+                    {formatCurrencyShort(c.fixed)} fixas
+                    {c.income > 0 ? ` · ${formatPercent(share)} da renda` : ''}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

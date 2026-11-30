@@ -2,21 +2,21 @@ import { useMemo } from 'react'
 import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { categoryBreakdown } from '../utils/breakdown'
+import { cashFlow, summarizeMonth, type MonthSummary } from '../utils/finance'
 import { formatCurrencyShort, formatPercent } from '../utils/format'
-import { formatMonthShort, getTransactionMonth, monthWindow, type MonthKey } from '../utils/months'
-import { getTotalValue } from '../utils/totals'
-import type { MonthSummary } from '../utils/finance'
-import type { Transaction } from '../types'
+import { formatMonthShort, prevMonthKey, type MonthKey } from '../utils/months'
+import type { AppData, Transaction } from '../types'
 
 const TREND_MONTHS = 6
 
 interface Props {
+  data: AppData
   summary: MonthSummary
   allExpenses: Transaction[]
   selectedMonth: MonthKey
 }
 
-export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
+export function ReportsView({ data, summary, selectedMonth }: Props) {
   const {
     expenses: expensesForMonth,
     totalExpenses,
@@ -24,33 +24,24 @@ export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
     investedToDate,
     income,
     extras,
+    withdrawn,
     balance,
+    savingsRate,
   } = summary
   const legend = useMemo(() => categoryBreakdown(expensesForMonth), [expensesForMonth])
 
-  /* Real totals per month, oldest first — no synthetic history. */
-  const trend = useMemo(() => {
-    const totals = new Map<MonthKey, number>()
-    for (const e of allExpenses) {
-      const key = getTransactionMonth(e)
-      totals.set(key, (totals.get(key) ?? 0) + getTotalValue(e))
-    }
+  /* Same categories last month — the arrow says whether this month spent more or less. */
+  const previous = useMemo(() => {
+    const prev = summarizeMonth(data, prevMonthKey(selectedMonth))
+    return new Map(categoryBreakdown(prev.expenses).map((c) => [c.key, c.amount]))
+  }, [data, selectedMonth])
 
-    const window = monthWindow(selectedMonth, TREND_MONTHS)
-    const values = window.map((key) => totals.get(key) ?? 0)
-    const max = Math.max(1, ...values)
-
-    return window.map((key, i) => ({
-      key,
-      label: formatMonthShort(key),
-      value: values[i],
-      /* Keep a sliver visible for empty months so the axis reads as a baseline. */
-      height: values[i] > 0 ? Math.max(4, (values[i] / max) * 100) : 2,
-      isCurrent: key === selectedMonth,
-    }))
-  }, [allExpenses, selectedMonth])
-
-  const hasTrendData = trend.some((m) => m.value > 0)
+  const flow = useMemo(() => cashFlow(data, selectedMonth, TREND_MONTHS), [data, selectedMonth])
+  const flowMax = Math.max(1, ...flow.flatMap((m) => [m.income, m.expenses]))
+  const hasFlow = flow.some((m) => m.expenses > 0 || m.invested > 0)
+  const rated = flow.filter((m) => m.savingsRate !== null && (m.expenses > 0 || m.invested > 0))
+  const avgRate =
+    rated.length > 0 ? rated.reduce((s, m) => s + (m.savingsRate ?? 0), 0) / rated.length : null
 
   return (
     <div className="flex flex-col gap-4 max-w-[1120px] animate-fade-up">
@@ -59,10 +50,16 @@ export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
         <div className="bg-money-in-soft border border-money-in-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-[#3b7a5a] font-medium">Entrou</div>
           <div className="stat-value text-[26px] text-money-in mt-2.5">
-            {formatCurrencyShort(income)}
+            {formatCurrencyShort(income + withdrawn)}
           </div>
           <div className="text-xs text-[#3b7a5a]/70 mt-[5px]">
-            {extras > 0 ? `salário + ${formatCurrencyShort(extras)} de extras` : 'salário do mês'}
+            {[
+              'salário',
+              extras > 0 ? `${formatCurrencyShort(extras)} de extras` : '',
+              withdrawn > 0 ? `${formatCurrencyShort(withdrawn)} de resgates` : '',
+            ]
+              .filter(Boolean)
+              .join(' + ')}
           </div>
         </div>
         <div className="bg-money-out-soft border border-money-out-line rounded-2xl px-[21px] py-5">
@@ -82,7 +79,21 @@ export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
           </div>
         </div>
         <div className="card px-[21px] py-5">
-          <div className="text-[12.5px] text-ink-muted font-medium">Sobrou</div>
+          <div className="flex items-center justify-between">
+            <span className="text-[12.5px] text-ink-muted font-medium">Sobrou</span>
+            {savingsRate !== null && (
+              <span
+                className="text-[11px] font-semibold px-[9px] py-[3px] rounded-full"
+                title="Taxa de poupança: parte da renda que não virou gasto"
+                style={{
+                  color: savingsRate >= 0 ? '#1f9d5f' : '#e0554c',
+                  background: savingsRate >= 0 ? '#e7f5ee' : '#fceceb',
+                }}
+              >
+                poupou {formatPercent(Math.max(0, savingsRate))}
+              </span>
+            )}
+          </div>
           <div
             className="stat-value text-[26px] mt-2.5"
             style={{ color: balance >= 0 ? '#1f9d5f' : '#e0554c' }}
@@ -106,58 +117,123 @@ export function ReportsView({ summary, allExpenses, selectedMonth }: Props) {
           />
         ) : (
           <div className="flex flex-col gap-4">
-            {legend.map((c) => (
-              <div key={c.key}>
-                <div className="flex justify-between text-[13px] mb-1.5">
-                  <span className="font-medium">{c.label}</span>
-                  <span className="text-ink-muted">
-                    {formatCurrencyShort(c.amount)} · {formatPercent(c.pct)}
-                  </span>
+            {legend.map((c) => {
+              const before = previous.get(c.key) ?? 0
+              const delta = before > 0 ? ((c.amount - before) / before) * 100 : null
+              return (
+                <div key={c.key}>
+                  <div className="flex justify-between gap-3 text-[13px] mb-1.5">
+                    <span className="font-medium">{c.label}</span>
+                    <span className="text-ink-muted tabular-nums text-right">
+                      {formatCurrencyShort(c.amount)} · {formatPercent(c.pct)}
+                      {delta !== null && Math.abs(delta) >= 1 && (
+                        <span
+                          className="ml-2 font-semibold"
+                          title="Comparado ao mês anterior"
+                          style={{ color: delta > 0 ? '#e0554c' : '#1f9d5f' }}
+                        >
+                          {delta > 0 ? '▲' : '▼'} {formatPercent(Math.abs(delta))}
+                        </span>
+                      )}
+                      {delta === null && previous.size > 0 && (
+                        <span className="ml-2 text-ink-faint">novo</span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="h-3 bg-[#f2f1ec] rounded-md overflow-hidden">
+                    <div
+                      className="h-full rounded-md transition-[width] duration-500 ease-out"
+                      style={{ width: `${c.barPct}%`, background: c.color }}
+                    />
+                  </div>
                 </div>
-                <div className="h-3 bg-[#f2f1ec] rounded-md overflow-hidden">
-                  <div
-                    className="h-full rounded-md transition-[width] duration-500 ease-out"
-                    style={{ width: `${c.barPct}%`, background: c.color }}
-                  />
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
 
       <div className="card p-5 sm:p-6">
-        <div className="flex items-baseline justify-between mb-1.5">
-          <h3 className="card-title">Evolução dos gastos</h3>
-          <span className="text-[12.5px] text-[#8a8f99]">últimos {TREND_MONTHS} meses</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+          <h3 className="card-title">Entradas × saídas</h3>
+          <span className="text-[12.5px] text-[#8a8f99]">
+            últimos {TREND_MONTHS} meses
+            {avgRate !== null ? ` · poupança média ${formatPercent(Math.max(0, avgRate))}` : ''}
+          </span>
         </div>
 
-        {!hasTrendData ? (
+        {!hasFlow ? (
           <EmptyState
             title="Ainda não há histórico"
             subtitle="A evolução aparece conforme você registra despesas ao longo dos meses."
           />
         ) : (
-          <div className="flex items-end gap-1.5 sm:gap-4 h-[180px] pt-5">
-            {trend.map((m) => (
-              <div
-                key={m.key}
-                className="flex-1 min-w-0 flex flex-col items-center gap-2 h-full justify-end"
-              >
-                <span className="text-[10px] sm:text-[11.5px] text-ink-muted font-semibold whitespace-nowrap">
-                  {m.value > 0 ? formatCurrencyShort(m.value) : '—'}
-                </span>
-                <div
-                  className="w-full max-w-[46px] rounded-t-lg rounded-b-[3px] transition-[height] duration-500 ease-out"
-                  style={{
-                    height: `${m.height}%`,
-                    background: m.isCurrent ? '#e0554c' : '#f0c9c6',
-                  }}
-                />
-                <span className="text-xs text-ink-faint">{m.label}</span>
-              </div>
-            ))}
-          </div>
+          <>
+            <div className="flex items-center gap-4 text-[12px] text-ink-muted mt-2">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-[3px] bg-money-in" /> renda
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-[3px] bg-money-out" /> gastos
+              </span>
+            </div>
+            <div className="flex items-end gap-2 sm:gap-5 h-[200px] pt-4">
+              {flow.map((m) => {
+                const current = m.month === selectedMonth
+                const h = (v: number) => (v > 0 ? Math.max(3, (v / flowMax) * 100) : 1.5)
+                return (
+                  <div
+                    key={m.month}
+                    className="flex-1 min-w-0 flex flex-col items-center gap-2 h-full justify-end"
+                  >
+                    <span
+                      className="text-[10px] sm:text-[11.5px] font-semibold whitespace-nowrap tabular-nums"
+                      title="Taxa de poupança do mês"
+                      style={{
+                        color:
+                          m.savingsRate === null
+                            ? '#9297a1'
+                            : m.savingsRate >= 0
+                              ? '#1f9d5f'
+                              : '#e0554c',
+                      }}
+                    >
+                      {m.savingsRate === null || (m.expenses === 0 && m.invested === 0)
+                        ? '—'
+                        : formatPercent(m.savingsRate)}
+                    </span>
+                    <div className="w-full max-w-[64px] flex items-end gap-[3px] h-full">
+                      <div
+                        className="flex-1 rounded-t-md rounded-b-[2px] transition-[height] duration-500 ease-out"
+                        title={`Renda ${formatCurrencyShort(m.income)}`}
+                        style={{
+                          height: `${h(m.income)}%`,
+                          background: current ? '#1f9d5f' : '#bfe3cf',
+                        }}
+                      />
+                      <div
+                        className="flex-1 rounded-t-md rounded-b-[2px] transition-[height] duration-500 ease-out"
+                        title={`Gastos ${formatCurrencyShort(m.expenses)}`}
+                        style={{
+                          height: `${h(m.expenses)}%`,
+                          background: current ? '#e0554c' : '#f0c9c6',
+                        }}
+                      />
+                    </div>
+                    <span
+                      className={`text-xs ${current ? 'text-ink font-semibold' : 'text-ink-faint'}`}
+                    >
+                      {formatMonthShort(m.month)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="text-[11.5px] text-ink-faint mt-3">
+              O número sobre cada mês é a taxa de poupança: quanto da renda não virou gasto. Acima de
+              20% é um bom sinal.
+            </p>
+          </>
         )}
       </div>
     </div>

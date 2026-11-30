@@ -4,7 +4,8 @@ import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
 import type { Actions } from '../data/actions'
 import { CATEGORIES, categoryForType, normalize } from '../utils/categories'
-import { formatCurrencyShort, formatDateShort } from '../utils/format'
+import { billStatus, todayISO } from '../utils/finance'
+import { formatCurrency, formatCurrencyShort, formatDateShort } from '../utils/format'
 import { formatMoneyInput, parseMoney } from '../utils/money'
 import { formatMonthLabel, type MonthKey } from '../utils/months'
 import { getTotalValue, sumTotalValue } from '../utils/totals'
@@ -44,6 +45,8 @@ export function ExpensesView({
   const [date, setDate] = useState(() => toDateInput(new Date()))
   const [category, setCategory] = useState(CATEGORIES[1].key)
   const [query, setQuery] = useState('')
+  /* 1 = à vista */
+  const [parcels, setParcels] = useState(1)
   const descRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -79,13 +82,18 @@ export function ExpensesView({
   const parsedAmount = parseMoney(amount)
   const canSubmit = description.trim().length > 0 && parsedAmount > 0
   const limit = budgets[category] ?? 0
-  const afterThis = spentInCategory + (parsedAmount > 0 ? parsedAmount : 0)
+  const isSplit = !editing && parcels > 1
+  /* With parcels, only the first one lands in this month's budget. */
+  const thisMonthPart = parsedAmount > 0 ? (isSplit ? parsedAmount / parcels : parsedAmount) : 0
+  const afterThis = spentInCategory + thisMonthPart
+  const today = todayISO()
 
   const resetForm = () => {
     setEditing(null)
     setDescription('')
     setAmount('')
     setDate(toDateInput(new Date()))
+    setParcels(1)
   }
 
   const startEdit = (t: Transaction) => {
@@ -108,6 +116,13 @@ export function ExpensesView({
         amount: parsedAmount,
         createdAt: toISO(date),
       })
+    } else if (isSplit) {
+      actions.addInstallments(
+        { kind: 'expense', type: label, description: description.trim() },
+        parsedAmount,
+        parcels,
+        Number(date.slice(8, 10)),
+      )
     } else {
       actions.addTransaction({
         id: crypto.randomUUID(),
@@ -163,7 +178,7 @@ export function ExpensesView({
           <div className="flex gap-2.5 mt-3.5">
             <div className="flex-1 min-w-0">
               <label className="field-label" htmlFor="amount">
-                Valor (R$)
+                {isSplit ? 'Valor total (R$)' : 'Valor (R$)'}
               </label>
               <MoneyInput id="amount" value={amount} onChange={setAmount} placeholder="0,00" />
             </div>
@@ -180,6 +195,40 @@ export function ExpensesView({
               />
             </div>
           </div>
+
+          {!editing && (
+            <div className="mt-3.5">
+              <label className="field-label" htmlFor="parcels">
+                Pagamento
+              </label>
+              <div className="flex items-center gap-2.5">
+                <select
+                  id="parcels"
+                  value={parcels}
+                  onChange={(e) => setParcels(Number(e.target.value))}
+                  className="field cursor-pointer !w-auto"
+                >
+                  <option value={1}>À vista</option>
+                  {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => (
+                    <option key={n} value={n}>
+                      {n}x
+                    </option>
+                  ))}
+                </select>
+                {isSplit && parsedAmount > 0 && (
+                  <span className="text-[12.5px] text-ink-muted tabular-nums">
+                    {parcels}x de {formatCurrency(parsedAmount / parcels)} · uma por mês
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+          {editing?.installment && (
+            <p className="text-[12px] text-ink-faint mt-3">
+              Parcela {editing.installment.index} de {editing.installment.count}. A alteração vale só
+              para esta parcela.
+            </p>
+          )}
 
           <label className="field-label mt-3.5">Categoria</label>
           <div className="flex flex-wrap gap-2">
@@ -224,7 +273,7 @@ export function ExpensesView({
                        text-sm font-semibold
                        disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-money-out"
           >
-            {editing ? 'Salvar alteração' : 'Registrar despesa'}
+            {editing ? 'Salvar alteração' : isSplit ? `Parcelar em ${parcels}x` : 'Registrar despesa'}
           </button>
         </form>
       ) : (
@@ -315,16 +364,18 @@ export function ExpensesView({
                     <span className="block text-xs text-ink-faint mt-0.5">
                       {cat.label} · {formatDateShort(t.createdAt)}
                       {t.recurringId ? ' · fixa' : ''}
+                      {t.installment ? ` · parcela ${t.installment.index}/${t.installment.count}` : ''}
                     </span>
                   </span>
                   <span className="font-display font-semibold text-[14.5px] text-money-out tabular-nums">
                     −{formatCurrencyShort(getTotalValue(t))}
                   </span>
                 </button>
+                {t.dueDate && <PaidToggle t={t} today={today} onToggle={actions.togglePaid} />}
                 <button
                   type="button"
                   onClick={() => actions.removeTransaction(t.id)}
-                  title="Remover"
+                  title={t.installment ? 'Remover a compra inteira' : 'Remover'}
                   aria-label={`Remover ${t.description || cat.label}`}
                   /* Always visible on touch — there is no hover to reveal it. */
                   className="press text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
@@ -338,5 +389,46 @@ export function ExpensesView({
         )}
       </div>
     </div>
+  )
+}
+
+const BILL_TONE = {
+  paid: { text: 'paga', color: '#1f9d5f', bg: '#e7f5ee' },
+  overdue: { text: 'atrasada', color: '#e0554c', bg: '#fceceb' },
+  today: { text: 'vence hoje', color: '#c2702f', bg: '#fdefe3' },
+  soon: { text: '', color: '#c2702f', bg: '#fdefe3' },
+  later: { text: '', color: '#7c818b', bg: '#f1f1ef' },
+} as const
+
+/* A bill: shows when it's due and flips between "a pagar" and "paga" on tap. */
+export function PaidToggle({
+  t,
+  today,
+  onToggle,
+}: {
+  t: Transaction
+  today: string
+  onToggle: (id: string) => void
+}) {
+  const bill = billStatus(t, today)
+  const tone = BILL_TONE[bill.status]
+  const label = tone.text || `vence ${formatDateShort(`${t.dueDate}T12:00:00`)}`
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(t.id)}
+      aria-pressed={!!t.paid}
+      title={t.paid ? 'Marcar como não paga' : 'Marcar como paga'}
+      className="press flex-none flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap"
+      style={{ color: tone.color, background: tone.bg }}
+    >
+      <span
+        className="w-3.5 h-3.5 rounded-full border-[1.5px] flex items-center justify-center text-[9px] leading-none"
+        style={{ borderColor: tone.color, background: t.paid ? tone.color : 'transparent', color: '#fff' }}
+      >
+        {t.paid ? '✓' : ''}
+      </span>
+      {label}
+    </button>
   )
 }

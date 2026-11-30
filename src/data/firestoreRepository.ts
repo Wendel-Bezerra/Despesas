@@ -10,12 +10,13 @@ import {
 } from 'firebase/firestore'
 import { emptyData } from './changes'
 import type { RepoState, Repository } from './repository'
-import type { AppData, Change, MonthRecord, RecurringExpense, Settings, Transaction } from '../types'
+import type { AppData, Change, Goal, MonthRecord, RecurringExpense, Settings, Transaction } from '../types'
 
 /*
   users/{uid}/transactions/{id}
   users/{uid}/months/{YYYY-MM}
   users/{uid}/recurring/{id}
+  users/{uid}/goals/{id}
   users/{uid}/meta/settings
 */
 const BATCH_LIMIT = 450
@@ -25,22 +26,23 @@ export const createFirestoreRepository = (db: Firestore, uid: string): Repositor
   const txCol = collection(db, root, 'transactions')
   const monthCol = collection(db, root, 'months')
   const recCol = collection(db, root, 'recurring')
+  const goalCol = collection(db, root, 'goals')
   const settingsDoc = doc(db, root, 'meta', 'settings')
 
   const base = emptyData()
   let data: AppData = base
-  const seen = { tx: false, months: false, rec: false, settings: false }
-  const fromCache = { tx: true, months: true, rec: true, settings: true }
-  const pending = { tx: false, months: false, rec: false, settings: false }
+  const seen = { tx: false, months: false, rec: false, goals: false, settings: false }
+  const fromCache = { tx: true, months: true, rec: true, goals: true, settings: true }
+  const pending = { tx: false, months: false, rec: false, goals: false, settings: false }
 
   const listeners = new Set<(s: RepoState) => void>()
   const unsubs: Array<() => void> = []
 
   const state = (): RepoState => ({
     data,
-    ready: seen.tx && seen.months && seen.rec && seen.settings,
-    synced: !fromCache.tx && !fromCache.months && !fromCache.rec && !fromCache.settings,
-    pendingWrites: pending.tx || pending.months || pending.rec || pending.settings,
+    ready: Object.values(seen).every(Boolean),
+    synced: !Object.values(fromCache).some(Boolean),
+    pendingWrites: Object.values(pending).some(Boolean),
   })
   const emit = () => listeners.forEach((l) => l(state()))
 
@@ -76,6 +78,16 @@ export const createFirestoreRepository = (db: Firestore, uid: string): Repositor
         seen.rec = true
         fromCache.rec = snap.metadata.fromCache
         pending.rec = snap.metadata.hasPendingWrites
+        emit()
+      }),
+      onSnapshot(goalCol, opts, (snap: QuerySnapshot<DocumentData>) => {
+        data = {
+          ...data,
+          goals: docs<Goal>(snap).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+        }
+        seen.goals = true
+        fromCache.goals = snap.metadata.fromCache
+        pending.goals = snap.metadata.hasPendingWrites
         emit()
       }),
       onSnapshot(settingsDoc, opts, (snap: DocumentSnapshot<DocumentData>) => {
@@ -128,6 +140,12 @@ export const createFirestoreRepository = (db: Firestore, uid: string): Repositor
               break
             case 'deleteRecurring':
               batch.delete(doc(recCol, c.id))
+              break
+            case 'putGoal':
+              batch.set(doc(goalCol, c.value.id), c.value)
+              break
+            case 'deleteGoal':
+              batch.delete(doc(goalCol, c.id))
               break
           }
         }

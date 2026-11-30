@@ -1,6 +1,6 @@
 export type TransactionKind = 'expense' | 'investment'
 
-export type View = 'dashboard' | 'despesas' | 'investimentos' | 'relatorios' | 'ajustes'
+export type View = 'dashboard' | 'despesas' | 'investimentos' | 'metas' | 'relatorios' | 'ajustes'
 
 /* 'YYYY-MM' — sortable lexically, locale-independent */
 export type MonthKey = string
@@ -9,6 +9,25 @@ export interface YieldEntry {
   id: string
   amount: number
   createdAt: string
+  /* Open month when it was recorded (missing on old records) */
+  month?: MonthKey
+}
+
+/* Money taken back out of an investment. It returns to the balance of the month it happened in. */
+export interface Withdrawal {
+  id: string
+  amount: number
+  createdAt: string
+  month: MonthKey
+}
+
+/* One parcel of a purchase split across months ("3x de R$ 100"). */
+export interface Installment {
+  /* Shared by every parcel of the same purchase. */
+  group: string
+  /* 1-based */
+  index: number
+  count: number
 }
 
 export interface Transaction {
@@ -24,8 +43,17 @@ export interface Transaction {
   yields?: YieldEntry[]
   /* Investments only — expected return in % per month */
   rate?: number
+  /* Investments only — money taken back out */
+  withdrawals?: Withdrawal[]
+  /* Investments only — the goal this money is saved for */
+  goalId?: string
   /* Set when generated from a RecurringExpense */
   recurringId?: string
+  /* Expenses only — one parcel of a split purchase */
+  installment?: Installment
+  /* Expenses only — 'YYYY-MM-DD'. Bills with a due date can be marked as paid. */
+  dueDate?: string
+  paid?: boolean
 }
 
 export interface IncomeEntry {
@@ -51,6 +79,22 @@ export interface RecurringExpense {
   amount: number
   active: boolean
   createdAt: string
+  /* Day of the month the bill is due (1–31). Launched expenses get a dueDate from it. */
+  dueDay?: number
+}
+
+/* Something to save for. Progress is the value of the investments linked by goalId. */
+export interface Goal {
+  id: string
+  name: string
+  /* 'emergency': the target follows the average monthly spending × `months`. */
+  kind: 'custom' | 'emergency'
+  target: number
+  /* Emergency only — how many months of spending to cover */
+  months?: number
+  /* 'YYYY-MM' — when the money should be there */
+  deadline?: MonthKey
+  createdAt: string
 }
 
 export interface Settings {
@@ -66,6 +110,7 @@ export interface AppData {
   transactions: Transaction[]
   months: Record<MonthKey, MonthRecord>
   recurring: RecurringExpense[]
+  goals: Goal[]
 }
 
 /* Atomic unit of persistence — both backends apply the same list. */
@@ -77,5 +122,7 @@ export type Change =
   | { op: 'putSettings'; value: Settings }
   | { op: 'putRecurring'; value: RecurringExpense }
   | { op: 'deleteRecurring'; id: string }
+  | { op: 'putGoal'; value: Goal }
+  | { op: 'deleteGoal'; id: string }
 
 export type ExportFormat = 'csv' | 'json'

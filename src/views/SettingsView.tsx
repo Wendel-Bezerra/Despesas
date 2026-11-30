@@ -179,6 +179,7 @@ function RecurringSection({ data, actions }: Props) {
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState(CATEGORIES[0].key)
+  const [dueDay, setDueDay] = useState('')
   const [launchNow, setLaunchNow] = useState(true)
   const month = data.settings.activeMonth
   const applied = new Set(data.months[month]?.recurringApplied ?? [])
@@ -198,7 +199,8 @@ function RecurringSection({ data, actions }: Props) {
         )}
       </div>
       <p className={sectionHint}>
-        Aluguel, internet, assinaturas… São lançadas sozinhas toda vez que um mês abre.
+        Aluguel, internet, assinaturas… São lançadas sozinhas toda vez que um mês abre. Com o dia de
+        vencimento, viram contas a pagar no Resumo.
       </p>
 
       {data.recurring.length > 0 && (
@@ -217,6 +219,7 @@ function RecurringSection({ data, actions }: Props) {
                   <div className="text-sm font-medium truncate">{r.description}</div>
                   <div className="text-xs text-ink-faint">
                     {cat.label}
+                    {r.dueDay ? ` · vence dia ${r.dueDay}` : ''}
                     {r.active && applied.has(r.id) ? ' · lançada neste mês' : ''}
                     {!r.active ? ' · pausada' : ''}
                   </div>
@@ -255,11 +258,13 @@ function RecurringSection({ data, actions }: Props) {
               amount: parsed,
               active: true,
               createdAt: new Date().toISOString(),
+              ...(Number(dueDay) >= 1 ? { dueDay: Math.min(31, Number(dueDay)) } : {}),
             },
             launchNow,
           )
           setDescription('')
           setAmount('')
+          setDueDay('')
         }}
         className="flex flex-col gap-2"
       >
@@ -290,6 +295,16 @@ function RecurringSection({ data, actions }: Props) {
               </option>
             ))}
           </select>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={dueDay}
+            onChange={(e) => setDueDay(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            placeholder="Vence dia"
+            aria-label="Dia de vencimento (opcional)"
+            title="Opcional: com o dia de vencimento, a despesa vira uma conta a pagar"
+            className="field sm:!w-[104px]"
+          />
         </div>
         <div className="flex items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-[13px] text-ink-muted cursor-pointer">
