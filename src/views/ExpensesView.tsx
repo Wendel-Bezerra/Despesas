@@ -10,6 +10,7 @@ import { formatMoneyInput, parseMoney } from '../utils/money'
 import { formatMonthLabel, type MonthKey } from '../utils/months'
 import { getTotalValue, sumTotalValue } from '../utils/totals'
 import { FaturasCard } from '../components/FaturasCard'
+import { ImportDialog } from '../components/ImportDialog'
 import { faturaMonth } from '../utils/cards'
 import type { AppData, Transaction } from '../types'
 
@@ -53,6 +54,7 @@ export function ExpensesView({
   const [parcels, setParcels] = useState(1)
   /* '' = dinheiro / débito / pix */
   const [cardId, setCardId] = useState('')
+  const [importing, setImporting] = useState(false)
   const cards = data.settings.cards ?? []
   const card = cards.find((c) => c.id === cardId)
   const descRef = useRef<HTMLInputElement>(null)
@@ -345,12 +347,23 @@ export function ExpensesView({
       <FaturasCard data={data} actions={actions} />
       </div>
 
+      {importing && (
+        <ImportDialog data={data} actions={actions} onClose={() => setImporting(false)} />
+      )}
+
       <div className="card px-5 sm:px-6 pt-2 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
           <h3 className="card-title">
             Histórico · {expenses.length} {expenses.length === 1 ? 'lançamento' : 'lançamentos'}
           </h3>
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setImporting(true)}
+              className="press border border-line-strong rounded-[9px] px-3 py-[6px] text-[12.5px] font-medium text-ink-muted bg-white hover:text-ink"
+            >
+              Importar extrato
+            </button>
             <ExportButton items={sorted} filenamePrefix={`despesas-${selectedMonth}`} />
             <span className="font-display font-semibold text-[15px] text-money-out tabular-nums">
               {formatCurrencyShort(total)}

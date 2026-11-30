@@ -68,6 +68,18 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       )
     },
 
+    /* Statement import: each record already carries its own month (date month or card fatura). */
+    importTransactions(list: Transaction[]) {
+      if (list.length === 0) return
+      send(list.map((value): Change => ({ op: 'putTransaction', value })))
+      toast(`${list.length} ${list.length === 1 ? 'lançamento importado' : 'lançamentos importados'}`, {
+        action: {
+          label: 'Desfazer',
+          onClick: () => send(list.map((t): Change => ({ op: 'deleteTransaction', id: t.id }))),
+        },
+      })
+    },
+
     toggleFaturaPaid(cardId: string, month: MonthKey) {
       const data = get()
       const rec = monthRecord(data, month)
