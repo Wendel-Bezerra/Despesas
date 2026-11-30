@@ -8,7 +8,7 @@ import type { CreditCard, Settings } from '../types'
 
 const ghost =
   'press border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium ' +
-  'text-ink-muted bg-white hover:text-ink hover:border-[#d8d7d0]'
+  'text-ink-muted bg-surface hover:text-ink hover:border-line-hover'
 
 const day = (v: string) => {
   const n = Number(v)
@@ -50,7 +50,7 @@ export function CardSection({ settings, actions }: { settings: Settings; actions
   return (
     <section className="card p-5 sm:p-[26px]">
       <h3 className="font-display text-[17px] font-semibold">Cartões de crédito</h3>
-      <p className="text-[13.5px] text-[#797e88] mt-1.5 mb-5">
+      <p className="text-[13.5px] text-ink-muted mt-1.5 mb-5">
         Compras no cartão entram no mês em que a fatura vence, que é quando o dinheiro sai de fato.
         Compras a partir do dia de fechamento vão para a fatura seguinte.
       </p>
@@ -74,7 +74,7 @@ export function CardSection({ settings, actions }: { settings: Settings; actions
                 type="button"
                 onClick={() => actions.removeCard(c.id)}
                 aria-label={`Remover o cartão ${c.name}`}
-                className="press text-[#c4c3bc] hover:text-money-out text-lg leading-none px-1.5"
+                className="press text-ink-ghost hover:text-money-out text-lg leading-none px-1.5"
               >
                 ×
               </button>
@@ -142,7 +142,7 @@ export function CardSection({ settings, actions }: { settings: Settings; actions
               aria-label={`Cor ${c}`}
               aria-pressed={color === c}
               className="press w-6 h-6 rounded-full border-2"
-              style={{ background: c, borderColor: color === c ? '#1b1e24' : 'transparent' }}
+              style={{ background: c, borderColor: color === c ? 'rgb(var(--ink))' : 'transparent' }}
             />
           ))}
           <div className="ml-auto flex gap-2">

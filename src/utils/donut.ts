@@ -6,7 +6,7 @@ export interface Slice {
 /* Builds the conic-gradient string that paints a donut ring. */
 export const conicGradient = (slices: Slice[]): string => {
   const total = slices.reduce((s, i) => s + i.value, 0)
-  if (total <= 0) return '#f1f1ef'
+  if (total <= 0) return 'rgb(var(--track))'
 
   let acc = 0
   const parts = slices.map((slice) => {

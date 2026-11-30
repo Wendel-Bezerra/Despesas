@@ -290,9 +290,9 @@ export function ExpensesView({
                   aria-pressed={active}
                   className="press rounded-[9px] px-3 py-[7px] text-[12.5px] border"
                   style={{
-                    borderColor: active ? c.color : '#e6e5df',
-                    background: active ? c.soft : '#fff',
-                    color: active ? c.color : '#5f646d',
+                    borderColor: active ? c.color : 'rgb(var(--line-strong))',
+                    background: active ? c.soft : 'rgb(var(--surface))',
+                    color: active ? c.color : 'rgb(var(--ink-muted))',
                     fontWeight: active ? 600 : 500,
                   }}
                 >
@@ -317,7 +317,7 @@ export function ExpensesView({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="press w-full mt-5 bg-money-out hover:bg-[#d24940] text-white rounded-[11px] py-[13px]
+            className="press w-full mt-5 bg-money-out hover:bg-money-out/90 text-white rounded-[11px] py-[13px]
                        text-sm font-semibold
                        disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-money-out"
           >
@@ -327,7 +327,7 @@ export function ExpensesView({
       ) : (
         <div className="card p-5 sm:p-6 lg:sticky lg:top-0">
           <h3 className="card-title">Mês fechado</h3>
-          <p className="text-[13.5px] text-[#797e88] mt-1.5 capitalize">
+          <p className="text-[13.5px] text-ink-muted mt-1.5 capitalize">
             {formatMonthLabel(selectedMonth)} já foi fechado.
           </p>
           <p className="text-[13px] text-ink-faint mt-3">
@@ -337,7 +337,7 @@ export function ExpensesView({
           <button
             type="button"
             onClick={onGoToActiveMonth}
-            className="press w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+            className="press w-full mt-5 bg-night hover:bg-night-hover text-white rounded-[11px] py-[13px]
                        text-sm font-semibold capitalize"
           >
             Ir para {formatMonthLabel(activeMonth)}
@@ -352,7 +352,7 @@ export function ExpensesView({
       )}
 
       <div className="card px-5 sm:px-6 pt-2 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-line-soft">
           <h3 className="card-title">
             Histórico · {expenses.length} {expenses.length === 1 ? 'lançamento' : 'lançamentos'}
           </h3>
@@ -360,7 +360,7 @@ export function ExpensesView({
             <button
               type="button"
               onClick={() => setImporting(true)}
-              className="press border border-line-strong rounded-[9px] px-3 py-[6px] text-[12.5px] font-medium text-ink-muted bg-white hover:text-ink"
+              className="press border border-line-strong rounded-[9px] px-3 py-[6px] text-[12.5px] font-medium text-ink-muted bg-surface hover:text-ink"
             >
               Importar extrato
             </button>
@@ -402,7 +402,7 @@ export function ExpensesView({
                 key={t.id}
                 className={`group flex items-center gap-[13px] py-[13px] border-b border-line-soft
                            last:border-0 transition-colors duration-150 ${
-                             isEditing ? 'bg-[#f7f7f4]' : 'hover:bg-[#fcfcfa]'
+                             isEditing ? 'bg-subtle' : 'hover:bg-subtle'
                            }`}
               >
                 <button
@@ -440,7 +440,7 @@ export function ExpensesView({
                   title={t.installment ? 'Remover a compra inteira' : 'Remover'}
                   aria-label={`Remover ${t.description || cat.label}`}
                   /* Always visible on touch — there is no hover to reveal it. */
-                  className="press text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
+                  className="press text-ink-ghost hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
                              lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
                 >
                   ×
@@ -455,11 +455,11 @@ export function ExpensesView({
 }
 
 const BILL_TONE = {
-  paid: { text: 'paga', color: '#1f9d5f', bg: '#e7f5ee' },
-  overdue: { text: 'atrasada', color: '#e0554c', bg: '#fceceb' },
-  today: { text: 'vence hoje', color: '#c2702f', bg: '#fdefe3' },
-  soon: { text: '', color: '#c2702f', bg: '#fdefe3' },
-  later: { text: '', color: '#7c818b', bg: '#f1f1ef' },
+  paid: { text: 'paga', color: 'rgb(var(--in))', bg: 'rgb(var(--in-soft))' },
+  overdue: { text: 'atrasada', color: 'rgb(var(--out))', bg: 'rgb(var(--out-soft))' },
+  today: { text: 'vence hoje', color: 'rgb(var(--warn))', bg: 'color-mix(in srgb, rgb(var(--warn)) 16%, rgb(var(--surface)))' },
+  soon: { text: '', color: 'rgb(var(--warn))', bg: 'color-mix(in srgb, rgb(var(--warn)) 16%, rgb(var(--surface)))' },
+  later: { text: '', color: 'rgb(var(--ink-muted))', bg: 'rgb(var(--track))' },
 } as const
 
 /* A bill: shows when it's due and flips between "a pagar" and "paga" on tap. */
@@ -486,7 +486,7 @@ export function PaidToggle({
     >
       <span
         className="w-3.5 h-3.5 rounded-full border-[1.5px] flex items-center justify-center text-[9px] leading-none"
-        style={{ borderColor: tone.color, background: t.paid ? tone.color : 'transparent', color: '#fff' }}
+        style={{ borderColor: tone.color, background: t.paid ? tone.color : 'transparent', color: 'rgb(var(--surface))' }}
       >
         {t.paid ? '✓' : ''}
       </span>

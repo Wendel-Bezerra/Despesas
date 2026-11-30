@@ -5,7 +5,7 @@ import type { Settings } from '../types'
 
 const ghost =
   'press border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium ' +
-  'text-ink-muted bg-white hover:text-ink hover:border-[#d8d7d0]'
+  'text-ink-muted bg-surface hover:text-ink hover:border-line-hover'
 
 const ICONS = ['★', '♥', '♣', '☂', '✈', '♪', '⚑', '☕', '✿', '⚙', '⌘', '☀']
 
@@ -42,7 +42,7 @@ export function CategorySection({ settings, actions }: Props) {
   return (
     <section className="card p-5 sm:p-[26px]">
       <h3 className="font-display text-[17px] font-semibold">Categorias</h3>
-      <p className="text-[13.5px] text-[#797e88] mt-1.5 mb-5">
+      <p className="text-[13.5px] text-ink-muted mt-1.5 mb-5">
         Crie as suas (pets, assinaturas, presentes…) e oculte as que você não usa. Ocultar não apaga
         nada: os lançamentos antigos continuam com a mesma cor.
       </p>
@@ -59,9 +59,9 @@ export function CategorySection({ settings, actions }: Props) {
               title={off ? 'Mostrar nos formulários' : 'Ocultar dos formulários'}
               className="press rounded-[9px] px-3 py-[7px] text-[12.5px] border flex items-center gap-1.5"
               style={{
-                borderColor: off ? '#e6e5df' : c.color,
-                background: off ? '#fff' : c.soft,
-                color: off ? '#a9adb5' : c.color,
+                borderColor: off ? 'rgb(var(--line-strong))' : c.color,
+                background: off ? 'rgb(var(--surface))' : c.soft,
+                color: off ? 'rgb(var(--ink-faint))' : c.color,
                 textDecoration: off ? 'line-through' : 'none',
                 fontWeight: 600,
               }}
@@ -121,7 +121,7 @@ export function CategorySection({ settings, actions }: Props) {
               aria-label={`Cor ${c}`}
               aria-pressed={color === c}
               className="press w-7 h-7 rounded-full border-2"
-              style={{ background: c, borderColor: color === c ? '#1b1e24' : 'transparent' }}
+              style={{ background: c, borderColor: color === c ? 'rgb(var(--ink))' : 'transparent' }}
             />
           ))}
           <span className="w-px h-5 bg-line-strong mx-1.5" />
@@ -135,7 +135,7 @@ export function CategorySection({ settings, actions }: Props) {
               className="press w-7 h-7 rounded-lg text-[13px] flex items-center justify-center"
               style={{
                 background: icon === i ? softOf(color) : 'transparent',
-                color: icon === i ? color : '#9297a1',
+                color: icon === i ? color : 'rgb(var(--ink-faint))',
               }}
             >
               {i}

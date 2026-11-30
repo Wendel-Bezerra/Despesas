@@ -86,7 +86,7 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
           title="Remover"
           aria-label={`Remover ${i.description || i.type}`}
           /* Always visible on touch — there is no hover to reveal it. */
-          className="press text-[#c4c3bc] hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
+          className="press text-ink-ghost hover:text-money-out text-xl leading-none px-2 py-1 -mr-1
                      lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
         >
           ×
@@ -114,7 +114,7 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
           className={`${pill} disabled:opacity-40 ${
             mode === 'withdraw'
               ? 'bg-night text-white border-night'
-              : 'text-ink-muted border-line-strong bg-white hover:text-ink'
+              : 'text-ink-muted border-line-strong bg-surface hover:text-ink'
           }`}
         >
           Resgatar
@@ -145,7 +145,7 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
             submit()
           }}
           onKeyDown={(e) => e.key === 'Escape' && setMode(null)}
-          className="mt-2.5 sm:ml-[51px] p-3 rounded-xl bg-[#f7f7f4] flex flex-col sm:flex-row sm:items-center gap-2 animate-fade-up"
+          className="mt-2.5 sm:ml-[51px] p-3 rounded-xl bg-subtle flex flex-col sm:flex-row sm:items-center gap-2 animate-fade-up"
         >
           <span className="text-[12.5px] text-ink-muted sm:flex-1">
             {mode === 'yield'
@@ -201,7 +201,7 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
                     : actions.removeWithdrawal(i.id, h.id)
                 }
                 aria-label={`Apagar ${h.kind === 'yield' ? 'rendimento' : 'resgate'}`}
-                className="press text-[#c4c3bc] hover:text-money-out text-base leading-none px-1.5"
+                className="press text-ink-ghost hover:text-money-out text-base leading-none px-1.5"
               >
                 ×
               </button>

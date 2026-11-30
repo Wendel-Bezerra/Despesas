@@ -19,13 +19,13 @@ export interface CustomCategory {
 /* Built-in expense catalogue. `key` is the slug used for matching, `label` is what
    gets stored on the transaction's `type` field. */
 export const CATEGORIES: Category[] = [
-  { key: 'moradia', label: 'Moradia', color: '#e0554c', soft: '#fceceb', icon: '⌂' },
-  { key: 'alimentacao', label: 'Alimentação', color: '#ef8f4a', soft: '#fdefe3', icon: '◉' },
-  { key: 'transporte', label: 'Transporte', color: '#d9b23e', soft: '#faf3dd', icon: '▸' },
-  { key: 'lazer', label: 'Lazer', color: '#b06fd6', soft: '#f4ebfa', icon: '✦' },
-  { key: 'saude', label: 'Saúde', color: '#4fb0a5', soft: '#e6f5f2', icon: '✚' },
-  { key: 'educacao', label: 'Educação', color: '#3aa0d9', soft: '#e4f2fa', icon: '◆' },
-  { key: 'outros', label: 'Outros', color: '#9aa0aa', soft: '#f1f1ef', icon: '•' },
+  { key: 'moradia', label: 'Moradia', color: '#e0554c', soft: softOf('#e0554c'), icon: '⌂' },
+  { key: 'alimentacao', label: 'Alimentação', color: '#ef8f4a', soft: softOf('#ef8f4a'), icon: '◉' },
+  { key: 'transporte', label: 'Transporte', color: '#d9b23e', soft: softOf('#d9b23e'), icon: '▸' },
+  { key: 'lazer', label: 'Lazer', color: '#b06fd6', soft: softOf('#b06fd6'), icon: '✦' },
+  { key: 'saude', label: 'Saúde', color: '#4fb0a5', soft: softOf('#4fb0a5'), icon: '✚' },
+  { key: 'educacao', label: 'Educação', color: '#3aa0d9', soft: softOf('#3aa0d9'), icon: '◆' },
+  { key: 'outros', label: 'Outros', color: '#9aa0aa', soft: softOf('#9aa0aa'), icon: '•' },
 ]
 
 /* Colours offered for a new category — distinct from the built-ins. */
@@ -50,14 +50,10 @@ export const normalize = (s: string): string =>
 export const slugify = (s: string): string =>
   normalize(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'categoria'
 
-/* '#e46b9a' → a light tint of it for chip backgrounds. */
-export const softOf = (hex: string): string => {
-  const n = Number.parseInt(hex.slice(1), 16)
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.88)
-  const r = mix((n >> 16) & 255)
-  const g = mix((n >> 8) & 255)
-  const b = mix(n & 255)
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
+/* A light tint of a colour for chip backgrounds. Mixed into the surface colour, so the same tint
+   reads as pastel on the light theme and as a dim wash on the dark one. */
+export function softOf(color: string, pct = 14): string {
+  return `color-mix(in srgb, ${color} ${pct}%, rgb(var(--surface)))`
 }
 
 /* Free-text types from older records still need a colour and an icon. */

@@ -137,7 +137,7 @@ export function ImportDialog({ data, actions, onClose }: Props) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="press bg-night hover:bg-black text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
+              className="press bg-night hover:bg-night-hover text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
             >
               {fileName ? 'Trocar arquivo' : 'Escolher arquivo'}
             </button>
@@ -235,7 +235,7 @@ export function ImportDialog({ data, actions, onClose }: Props) {
               type="button"
               onClick={confirm}
               disabled={chosen.length === 0}
-              className="press bg-money-out hover:bg-[#d24940] text-white rounded-[11px] px-5 py-2.5 text-[13.5px] font-semibold disabled:opacity-40"
+              className="press bg-money-out hover:bg-money-out/90 text-white rounded-[11px] px-5 py-2.5 text-[13.5px] font-semibold disabled:opacity-40"
             >
               Importar {chosen.length}
             </button>

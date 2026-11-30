@@ -11,7 +11,7 @@ export interface StatementRow {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/* '05/11/2026', '2026-11-05', '20261105120000[-3:BRT]' → '2026-11-05'. */
+/* '05/11/2026', '2026-11-05', or OFX's '20261105120000' with a timezone suffix → '2026-11-05'. */
 export const parseDate = (raw: string): string | null => {
   const s = raw.trim()
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/)

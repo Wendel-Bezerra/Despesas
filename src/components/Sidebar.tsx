@@ -14,7 +14,7 @@ interface Props {
 /* Desktop navigation. Below `lg` this is replaced by <MobileNav />. */
 export function Sidebar({ view, onNavigate, income, balance, invested }: Props) {
   return (
-    <aside className="hidden lg:flex w-64 flex-none bg-panel border-r border-[#e9e8e2] flex-col px-[18px] py-[26px] sticky top-0 h-screen">
+    <aside className="hidden lg:flex w-64 flex-none bg-panel border-r border-line flex-col px-[18px] py-[26px] sticky top-0 h-screen">
       <div className="flex items-center gap-[11px] px-2 pb-1">
         <Logo className="w-[34px] h-[34px]" />
         <div>
@@ -37,12 +37,12 @@ export function Sidebar({ view, onNavigate, income, balance, invested }: Props) 
                           ${
                             active
                               ? 'bg-night text-white font-semibold'
-                              : 'text-[#5f646d] font-medium hover:bg-[#f0efe9]'
+                              : 'text-ink-muted font-medium hover:bg-track'
                           }`}
             >
               <span
                 className={`w-[22px] text-center text-sm ${
-                  active ? 'text-white' : 'text-[#a9adb5]'
+                  active ? 'text-white' : 'text-ink-faint'
                 }`}
               >
                 {item.icon}

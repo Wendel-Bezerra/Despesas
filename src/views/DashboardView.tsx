@@ -95,7 +95,7 @@ export function DashboardView({
           value={formatCurrencyShort(balance)}
           /* Spells out the math: renda − gastos − investido = o que sobrou. */
           sub={`${formatCurrencyShort(income + withdrawn)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
-          valueColor={positive ? '#1f9d5f' : '#e0554c'}
+          valueColor={positive ? 'rgb(var(--in))' : 'rgb(var(--out))'}
           /* Taxa de poupança: a parte da renda que não virou gasto. */
           tag={
             savingsRate === null
@@ -104,8 +104,8 @@ export function DashboardView({
                 : 'negativo'
               : `poupou ${formatPercent(Math.max(0, savingsRate))}`
           }
-          tagColor={positive ? '#1f9d5f' : '#e0554c'}
-          tagBg={positive ? '#e7f5ee' : '#fceceb'}
+          tagColor={positive ? 'rgb(var(--in))' : 'rgb(var(--out))'}
+          tagBg={positive ? 'rgb(var(--in-soft))' : 'rgb(var(--out-soft))'}
         />
         <StatCard
           label="Renda"
@@ -120,17 +120,17 @@ export function DashboardView({
                   : 'entrada do mês'
           }
           tag={extras > 0 ? '+ extras' : 'fixo'}
-          tagColor="#7c818b"
-          tagBg="#f1f1ef"
+          tagColor='rgb(var(--ink-muted))'
+          tagBg='rgb(var(--track))'
         />
         <StatCard
           label="Despesas"
           value={formatCurrencyShort(totalExpenses)}
           sub={`${expenses.length} ${expenses.length === 1 ? 'lançamento' : 'lançamentos'}`}
-          valueColor="#e0554c"
+          valueColor='rgb(var(--out))'
           tag={income > 0 ? `${formatPercent(expenseShare)} da renda` : undefined}
-          tagColor="#e0554c"
-          tagBg="#fceceb"
+          tagColor='rgb(var(--out))'
+          tagBg='rgb(var(--out-soft))'
         />
         <StatCard
           label="Saldo investido"
@@ -140,11 +140,11 @@ export function DashboardView({
               ? `rende ${formatCurrencyShort(projected)}/mês`
               : `${investments.length} ${investments.length === 1 ? 'projeto' : 'projetos'}`
           }
-          valueColor="#4f7ce6"
+          valueColor='rgb(var(--invest))'
           /* The accumulated balance; the tag calls out what this month added to it. */
           tag={investedThisMonth > 0 ? `+${formatCurrencyShort(investedThisMonth)}` : 'acumulado'}
-          tagColor="#4f7ce6"
-          tagBg="#eaf0fc"
+          tagColor='rgb(var(--invest))'
+          tagBg='rgb(var(--invest-soft))'
         />
       </div>
 
@@ -162,7 +162,7 @@ export function DashboardView({
                 <h3 className="card-title">Contas do mês</h3>
                 <span
                   className={`text-[12.5px] tabular-nums ${
-                    anyOverdue ? 'text-money-out font-semibold' : 'text-[#8a8f99]'
+                    anyOverdue ? 'text-money-out font-semibold' : 'text-ink-faint'
                   }`}
                 >
                   {unpaidTotal === 0 ? 'tudo pago ✓' : `${formatCurrencyShort(unpaidTotal)} a pagar`}
@@ -172,7 +172,7 @@ export function DashboardView({
                 {faturas.map((f) => (
                   <div
                     key={f.card.id}
-                    className="flex items-center gap-3 py-2 border-b border-[#f1f0ea] last:border-0"
+                    className="flex items-center gap-3 py-2 border-b border-line-soft last:border-0"
                   >
                     <span className="w-2 h-5 rounded-full flex-none" style={{ background: f.card.color }} />
                     <span
@@ -199,7 +199,7 @@ export function DashboardView({
                 {bills.slice(0, 6).map(({ tx }) => (
                   <div
                     key={tx.id}
-                    className="flex items-center gap-3 py-2 border-b border-[#f1f0ea] last:border-0"
+                    className="flex items-center gap-3 py-2 border-b border-line-soft last:border-0"
                   >
                     <span
                       className={`flex-1 min-w-0 text-[13.5px] truncate ${
@@ -225,7 +225,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onNavigate('metas')}
-                  className="press text-money-invest hover:text-[#3f6fd6] text-[12.5px] font-semibold"
+                  className="press text-money-invest hover:text-money-invest/80 text-[12.5px] font-semibold"
                 >
                   Ver metas
                 </button>
@@ -239,12 +239,12 @@ export function DashboardView({
                         {formatCurrencyShort(p.saved)} de {formatCurrencyShort(p.target)}
                       </span>
                     </div>
-                    <div className="h-2 bg-[#f2f1ec] rounded-md overflow-hidden">
+                    <div className="h-2 bg-track rounded-md overflow-hidden">
                       <div
                         className="h-full w-full rounded-md origin-left transition-transform duration-500"
                         style={{
                           transform: `scaleX(${p.ratio})`,
-                          background: p.done ? '#1f9d5f' : '#4f7ce6',
+                          background: p.done ? 'rgb(var(--in))' : 'rgb(var(--invest))',
                           transitionTimingFunction: 'var(--ease-out)',
                         }}
                       />
@@ -261,7 +261,7 @@ export function DashboardView({
         <div className="card p-5 sm:p-6">
           <div className="flex items-baseline justify-between mb-1.5">
             <h3 className="card-title">Para onde vai o dinheiro</h3>
-            <span className="text-[12.5px] text-[#8a8f99]">este mês</span>
+            <span className="text-[12.5px] text-ink-faint">este mês</span>
           </div>
 
           {legend.length === 0 ? (
@@ -277,7 +277,7 @@ export function DashboardView({
                 inset={26}
                 caption="Gasto total"
                 value={formatCurrencyShort(totalExpenses)}
-                valueColor="#e0554c"
+                valueColor='rgb(var(--out))'
               />
               <div className="w-full sm:flex-1 flex flex-col gap-[11px]">
                 {legend.map((c) => (
@@ -304,7 +304,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('despesas')}
-              className="press text-money-invest hover:text-[#3f6fd6] text-[12.5px] font-semibold"
+              className="press text-money-invest hover:text-money-invest/80 text-[12.5px] font-semibold"
             >
               Ver tudo
             </button>
@@ -319,7 +319,7 @@ export function DashboardView({
                 return (
                   <div
                     key={t.id}
-                    className="flex items-center gap-3 py-2.5 border-b border-[#f1f0ea] last:border-0"
+                    className="flex items-center gap-3 py-2.5 border-b border-line-soft last:border-0"
                   >
                     <span
                       className="w-[34px] h-[34px] rounded-[10px] flex-none flex items-center
@@ -352,7 +352,7 @@ export function DashboardView({
         <div className="card p-5 sm:p-6">
           <div className="flex items-baseline justify-between mb-1">
             <h3 className="card-title">Próximos meses</h3>
-            <span className="text-[12.5px] text-[#8a8f99]">já comprometido</span>
+            <span className="text-[12.5px] text-ink-faint">já comprometido</span>
           </div>
           <p className="text-[12.5px] text-ink-faint mb-4">
             Parcelas lançadas e despesas fixas que entram quando cada mês abrir.
@@ -361,7 +361,7 @@ export function DashboardView({
             {ahead.map((c) => {
               const share = c.income > 0 ? (c.total / c.income) * 100 : 0
               return (
-                <div key={c.month} className="rounded-xl bg-[#f7f7f4] px-4 py-3.5">
+                <div key={c.month} className="rounded-xl bg-subtle px-4 py-3.5">
                   <div className="text-[12.5px] text-ink-muted capitalize">
                     {formatMonthLabel(c.month)}
                   </div>

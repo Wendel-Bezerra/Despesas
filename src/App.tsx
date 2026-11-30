@@ -127,7 +127,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
               <button
                 type="button"
                 onClick={() => repo.apply(changesFor(localToImport))}
-                className="press bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
+                className="press bg-money-invest hover:bg-money-invest/90 text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
               >
                 Enviar para a nuvem
               </button>

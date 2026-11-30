@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AppearanceSection } from '../components/AppearanceSection'
 import { CardSection } from '../components/CardSection'
 import { CategorySection } from '../components/CategorySection'
 import { ExportButton } from '../components/ExportButton'
@@ -27,10 +28,10 @@ interface Props {
 }
 
 const sectionTitle = 'font-display text-[17px] font-semibold'
-const sectionHint = 'text-[13.5px] text-[#797e88] mt-1.5 mb-5'
+const sectionHint = 'text-[13.5px] text-ink-muted mt-1.5 mb-5'
 const ghostButton =
   'press border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium ' +
-  'text-ink-muted bg-white hover:text-ink hover:border-[#d8d7d0]'
+  'text-ink-muted bg-surface hover:text-ink hover:border-line-hover'
 
 export function SettingsView(props: Props) {
   return (
@@ -40,6 +41,7 @@ export function SettingsView(props: Props) {
       <CardSection settings={props.data.settings} actions={props.actions} />
       <CategorySection settings={props.data.settings} actions={props.actions} />
       <BudgetSection {...props} />
+      <AppearanceSection />
       <DataSection {...props} />
     </div>
   )
@@ -99,7 +101,7 @@ function IncomeSection({ data, activeSummary, actions }: Props) {
           <button
             type="submit"
             disabled={!canSave}
-            className="press bg-money-in hover:bg-[#188a52] text-white rounded-[11px] px-[22px] py-[13px]
+            className="press bg-money-in hover:bg-money-in/90 text-white rounded-[11px] px-[22px] py-[13px]
                        text-sm font-semibold whitespace-nowrap min-w-[96px]
                        disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-money-in"
           >
@@ -125,7 +127,7 @@ function IncomeSection({ data, activeSummary, actions }: Props) {
                   type="button"
                   onClick={() => actions.removeExtraIncome(e.id)}
                   aria-label={`Remover ${e.description}`}
-                  className="press text-[#c4c3bc] hover:text-money-out text-lg leading-none px-1.5"
+                  className="press text-ink-ghost hover:text-money-out text-lg leading-none px-1.5"
                 >
                   ×
                 </button>
@@ -163,14 +165,14 @@ function IncomeSection({ data, activeSummary, actions }: Props) {
         </form>
       </div>
 
-      <div className="mt-6 px-[18px] py-4 bg-[#f7f7f4] rounded-xl flex justify-between items-center gap-3">
+      <div className="mt-6 px-[18px] py-4 bg-subtle rounded-xl flex justify-between items-center gap-3">
         <div>
           <div className="text-[12.5px] text-ink-muted">Saldo livre de {formatMonthLabel(month)}</div>
           <div className="text-xs text-ink-faint mt-0.5">Renda − despesas − investimentos</div>
         </div>
         <span
           className="font-display font-semibold text-[22px] tabular-nums"
-          style={{ color: activeSummary.balance >= 0 ? '#1f9d5f' : '#e0554c' }}
+          style={{ color: activeSummary.balance >= 0 ? 'rgb(var(--in))' : 'rgb(var(--out))' }}
         >
           {formatCurrencyShort(activeSummary.balance)}
         </span>
@@ -240,7 +242,7 @@ function RecurringSection({ data, actions }: Props) {
                   type="button"
                   onClick={() => actions.removeRecurring(r.id)}
                   aria-label={`Remover ${r.description}`}
-                  className="press text-[#c4c3bc] hover:text-money-out text-lg leading-none px-1.5"
+                  className="press text-ink-ghost hover:text-money-out text-lg leading-none px-1.5"
                 >
                   ×
                 </button>
@@ -398,11 +400,11 @@ function DataSection({ data, actions, mode, user, synced, pendingWrites }: Props
 
   const status =
     mode === 'local'
-      ? { dot: '#c4c3bc', text: 'Somente neste navegador' }
+      ? { dot: 'rgb(var(--ink-ghost))', text: 'Somente neste navegador' }
       : pendingWrites
         ? { dot: '#ef8f4a', text: synced ? 'Enviando alterações…' : 'Sem internet — salvo no aparelho, envia ao reconectar' }
         : synced
-          ? { dot: '#25b06b', text: 'Sincronizado na nuvem' }
+          ? { dot: 'rgb(var(--in-bright))', text: 'Sincronizado na nuvem' }
           : { dot: '#ef8f4a', text: 'Sem internet — mostrando a cópia do aparelho' }
 
   const onFile = async (file: File) => {
@@ -483,7 +485,7 @@ function DataSection({ data, actions, mode, user, synced, pendingWrites }: Props
                 setConfirmRestore(null)
                 toast('Backup restaurado')
               }}
-              className="press bg-money-out hover:bg-[#d24940] text-white rounded-[9px] px-3 py-[7px] text-[12.5px] font-semibold"
+              className="press bg-money-out hover:bg-money-out/90 text-white rounded-[9px] px-3 py-[7px] text-[12.5px] font-semibold"
             >
               Substituir
             </button>
