@@ -27,3 +27,19 @@ describe('categorias', () => {
     expect(slices[0].barPct).toBe(100)
   })
 })
+
+describe('categorias personalizadas', () => {
+  it('reconhece a categoria criada pelo nome ou pela chave, e some ao remover', async () => {
+    const { registerCategories, activeCategories, allCategories, softOf } = await import('./categories')
+    registerCategories([{ key: 'pets', label: 'Pets', color: '#e46b9a', icon: '♥' }], ['educacao'])
+    expect(categoryForType('Pets').key).toBe('pets')
+    expect(categoryForType('PETS').color).toBe('#e46b9a')
+    expect(activeCategories().map((c) => c.key)).not.toContain('educacao')
+    expect(allCategories().map((c) => c.key)).toContain('educacao')
+    expect(activeCategories().at(-1)?.key).toBe('outros')
+    expect(categoryBreakdown([exp('Pets', 50)])[0].key).toBe('pets')
+    expect(softOf('#000000')).toBe('#e0e0e0')
+    registerCategories()
+    expect(categoryForType('Pets').key).toBe('outros')
+  })
+})

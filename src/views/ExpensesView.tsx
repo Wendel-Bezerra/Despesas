@@ -3,7 +3,7 @@ import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
 import type { Actions } from '../data/actions'
-import { CATEGORIES, categoryForType, normalize } from '../utils/categories'
+import { activeCategories, categoryForType, categoryLabel, normalize } from '../utils/categories'
 import { billStatus, todayISO } from '../utils/finance'
 import { formatCurrency, formatCurrencyShort, formatDateShort } from '../utils/format'
 import { formatMoneyInput, parseMoney } from '../utils/money'
@@ -43,7 +43,7 @@ export function ExpensesView({
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(() => toDateInput(new Date()))
-  const [category, setCategory] = useState(CATEGORIES[1].key)
+  const [category, setCategory] = useState('alimentacao')
   const [query, setQuery] = useState('')
   /* 1 = à vista */
   const [parcels, setParcels] = useState(1)
@@ -107,7 +107,7 @@ export function ExpensesView({
 
   const submit = () => {
     if (!canSubmit) return
-    const label = CATEGORIES.find((c) => c.key === category)?.label ?? 'Outros'
+    const label = categoryLabel(category)
     if (editing) {
       actions.updateTransaction({
         ...editing,
@@ -232,7 +232,7 @@ export function ExpensesView({
 
           <label className="field-label mt-3.5">Categoria</label>
           <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((c) => {
+            {activeCategories().map((c) => {
               const active = category === c.key
               return (
                 <button

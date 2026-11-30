@@ -8,6 +8,7 @@ import {
   launchRecurring,
   monthRecord,
 } from '../utils/finance'
+import type { CustomCategory } from '../utils/categories'
 import type { AppData, Change, Goal, IncomeEntry, RecurringExpense, Transaction } from '../types'
 
 export type Actions = ReturnType<typeof createActions>
@@ -193,6 +194,46 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       toast('Despesa fixa removida', {
         action: { label: 'Desfazer', onClick: () => send([{ op: 'putRecurring', value: r }]) },
       })
+    },
+
+    saveCategory(cat: CustomCategory) {
+      const s = get().settings
+      const list = s.customCategories ?? []
+      const exists = list.some((c) => c.key === cat.key)
+      send([
+        {
+          op: 'putSettings',
+          value: {
+            ...s,
+            customCategories: exists ? list.map((c) => (c.key === cat.key ? cat : c)) : [...list, cat],
+          },
+        },
+      ])
+    },
+
+    /* Expenses keep their label; they just show up under "Outros" until the category comes back. */
+    removeCategory(key: string) {
+      const s = get().settings
+      const prev = s
+      const budgets = { ...s.budgets }
+      delete budgets[key]
+      send([
+        {
+          op: 'putSettings',
+          value: { ...s, budgets, customCategories: (s.customCategories ?? []).filter((c) => c.key !== key) },
+        },
+      ])
+      toast('Categoria removida', {
+        action: { label: 'Desfazer', onClick: () => send([{ op: 'putSettings', value: prev }]) },
+      })
+    },
+
+    toggleCategoryHidden(key: string) {
+      const s = get().settings
+      const hidden = new Set(s.hiddenCategories ?? [])
+      if (hidden.has(key)) hidden.delete(key)
+      else hidden.add(key)
+      send([{ op: 'putSettings', value: { ...s, hiddenCategories: [...hidden] } }])
     },
 
     setBudget(categoryKey: string, limit: number) {

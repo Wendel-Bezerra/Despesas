@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CategorySection } from '../components/CategorySection'
 import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
 import { toast } from '../components/Toast'
@@ -6,7 +7,7 @@ import type { Actions } from '../data/actions'
 import { parseBackup, serializeBackup } from '../data/backup'
 import { loadCloud } from '../data/config'
 import type { CloudUser } from '../data/useSession'
-import { CATEGORIES, categoryForType } from '../utils/categories'
+import { activeCategories, categoryForType, categoryLabel } from '../utils/categories'
 import { downloadFile } from '../utils/export'
 import type { MonthSummary } from '../utils/finance'
 import { formatCurrencyShort } from '../utils/format'
@@ -35,6 +36,7 @@ export function SettingsView(props: Props) {
     <div className="max-w-[640px] flex flex-col gap-4 animate-fade-up">
       <IncomeSection {...props} />
       <RecurringSection {...props} />
+      <CategorySection settings={props.data.settings} actions={props.actions} />
       <BudgetSection {...props} />
       <DataSection {...props} />
     </div>
@@ -178,7 +180,7 @@ function IncomeSection({ data, activeSummary, actions }: Props) {
 function RecurringSection({ data, actions }: Props) {
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState(CATEGORIES[0].key)
+  const [category, setCategory] = useState('moradia')
   const [dueDay, setDueDay] = useState('')
   const [launchNow, setLaunchNow] = useState(true)
   const month = data.settings.activeMonth
@@ -254,7 +256,7 @@ function RecurringSection({ data, actions }: Props) {
             {
               id: crypto.randomUUID(),
               description: description.trim(),
-              type: CATEGORIES.find((c) => c.key === category)?.label ?? 'Outros',
+              type: categoryLabel(category),
               amount: parsed,
               active: true,
               createdAt: new Date().toISOString(),
@@ -289,7 +291,7 @@ function RecurringSection({ data, actions }: Props) {
             aria-label="Categoria"
             className="field sm:flex-1 cursor-pointer"
           >
-            {CATEGORIES.map((c) => (
+            {activeCategories().map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
               </option>
@@ -375,7 +377,7 @@ function BudgetSection({ data, actions }: Props) {
         Defina um limite mensal. O resumo avisa quando passar de 80% e quando estourar.
       </p>
       <div className="flex flex-col gap-2.5">
-        {CATEGORIES.map((c) => (
+        {activeCategories().map((c) => (
           <BudgetRow
             key={c.key}
             categoryKey={c.key}

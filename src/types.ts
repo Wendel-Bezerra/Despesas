@@ -1,3 +1,5 @@
+import type { CustomCategory } from './utils/categories'
+
 export type TransactionKind = 'expense' | 'investment'
 
 export type View = 'dashboard' | 'despesas' | 'investimentos' | 'metas' | 'relatorios' | 'ajustes'
@@ -103,6 +105,10 @@ export interface Settings {
   defaultSalary: number
   /* Monthly limit per category key */
   budgets: Record<string, number>
+  /* Categories the user created */
+  customCategories?: CustomCategory[]
+  /* Built-in category keys the user doesn't use — hidden from the pickers */
+  hiddenCategories?: string[]
 }
 
 export interface AppData {

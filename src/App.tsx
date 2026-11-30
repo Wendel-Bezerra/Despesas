@@ -9,6 +9,7 @@ import { changesFor, hasContent } from './data/changes'
 import { readLocalData } from './data/localRepository'
 import type { Repository } from './data/repository'
 import { useRepoState, useSession, type CloudUser } from './data/useSession'
+import { registerCategories } from './utils/categories'
 import { summarizeMonth } from './utils/finance'
 import { DashboardView } from './views/DashboardView'
 import { ExpensesView } from './views/ExpensesView'
@@ -61,6 +62,8 @@ interface ShellProps {
 }
 
 function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
+  /* Before any child renders: every categoryForType below sees the user's categories. */
+  registerCategories(data.settings.customCategories, data.settings.hiddenCategories)
   const dataRef = useRef(data)
   dataRef.current = data
   const actions = useMemo(() => createActions(repo, () => dataRef.current), [repo])
