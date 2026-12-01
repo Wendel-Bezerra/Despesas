@@ -15,7 +15,8 @@ import type { MonthSummary } from '../utils/finance'
 import { formatCurrencyShort } from '../utils/format'
 import { formatMoneyInput, parseMoney } from '../utils/money'
 import { formatMonthLabel } from '../utils/months'
-import type { AppData } from '../types'
+import { PAYMENT_METHODS, paymentInfo } from '../utils/payment'
+import type { AppData, PaymentMethod } from '../types'
 
 interface Props {
   data: AppData
@@ -186,6 +187,7 @@ function RecurringSection({ data, actions }: Props) {
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState('moradia')
   const [dueDay, setDueDay] = useState('')
+  const [method, setMethod] = useState<PaymentMethod | ''>('')
   const [launchNow, setLaunchNow] = useState(true)
   const month = data.settings.activeMonth
   const applied = new Set(data.months[month]?.recurringApplied ?? [])
@@ -225,6 +227,7 @@ function RecurringSection({ data, actions }: Props) {
                   <div className="text-sm font-medium truncate">{r.description}</div>
                   <div className="text-xs text-ink-faint">
                     {cat.label}
+                    {r.method ? ` · ${paymentInfo(r.method).label}` : ''}
                     {r.dueDay ? ` · vence dia ${r.dueDay}` : ''}
                     {r.active && applied.has(r.id) ? ' · lançada neste mês' : ''}
                     {!r.active ? ' · pausada' : ''}
@@ -265,6 +268,7 @@ function RecurringSection({ data, actions }: Props) {
               active: true,
               createdAt: new Date().toISOString(),
               ...(Number(dueDay) >= 1 ? { dueDay: Math.min(31, Number(dueDay)) } : {}),
+              ...(method ? { method } : {}),
             },
             launchNow,
           )
@@ -298,6 +302,19 @@ function RecurringSection({ data, actions }: Props) {
             {activeCategories().map((c) => (
               <option key={c.key} value={c.key}>
                 {c.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={method}
+            onChange={(e) => setMethod(e.target.value as PaymentMethod | '')}
+            aria-label="Forma de pagamento (opcional)"
+            className="field sm:!w-[124px] cursor-pointer"
+          >
+            <option value="">Pagamento</option>
+            {PAYMENT_METHODS.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
               </option>
             ))}
           </select>

@@ -1,4 +1,5 @@
 import type { Transaction, ExportFormat } from '../types'
+import { paymentLabel } from './payment'
 import { getYieldTotal, getTotalValue } from './totals'
 
 export const downloadFile = (content: string, filename: string, mime: string) => {
@@ -22,7 +23,7 @@ export const toCSV = (items: Transaction[]): string => {
   const EOL = '\r\n'
   const escape = (v: string) => `"${v.replace(/"/g, '""')}"`
 
-  const header = ['id', 'tipo', 'categoria', 'descricao', 'valor', 'rendimentos', 'total', 'criado_em']
+  const header = ['id', 'tipo', 'categoria', 'descricao', 'valor', 'rendimentos', 'total', 'criado_em', 'pagamento']
   const rows = items.map((t) =>
     [
       escape(t.id),
@@ -33,6 +34,7 @@ export const toCSV = (items: Transaction[]): string => {
       ptBRNumber(getYieldTotal(t)),
       ptBRNumber(getTotalValue(t)),
       escape(t.createdAt),
+      escape(paymentLabel(t)),
     ].join(DELIM),
   )
 

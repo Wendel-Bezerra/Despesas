@@ -32,6 +32,9 @@ export interface Installment {
   count: number
 }
 
+/* How an expense was paid. 'credito' with a cardId goes on that card's fatura. */
+export type PaymentMethod = 'pix' | 'debito' | 'credito' | 'dinheiro' | 'boleto'
+
 export interface Transaction {
   id: string
   kind: TransactionKind
@@ -58,6 +61,8 @@ export interface Transaction {
   paid?: boolean
   /* Expenses only — bought on this credit card. `month` is then the month the fatura is due. */
   cardId?: string
+  /* Expenses only — Pix, débito, crédito… Missing on records made before it existed. */
+  method?: PaymentMethod
 }
 
 export interface IncomeEntry {
@@ -98,6 +103,7 @@ export interface RecurringExpense {
   createdAt: string
   /* Day of the month the bill is due (1–31). Launched expenses get a dueDate from it. */
   dueDay?: number
+  method?: PaymentMethod
 }
 
 /* Something to save for. Progress is the value of the investments linked by goalId. */

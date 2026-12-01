@@ -3,7 +3,7 @@ import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { MoneyInput } from '../components/MoneyInput'
 import type { Actions } from '../data/actions'
-import { activeCategories, categoryForType, categoryLabel, normalize } from '../utils/categories'
+import { activeCategories, categoryForType, categoryLabel, normalize, softOf } from '../utils/categories'
 import { billStatus, todayISO } from '../utils/finance'
 import { formatCurrency, formatCurrencyShort, formatDateShort } from '../utils/format'
 import { formatMoneyInput, parseMoney } from '../utils/money'
@@ -12,7 +12,22 @@ import { getTotalValue, sumTotalValue } from '../utils/totals'
 import { FaturasCard } from '../components/FaturasCard'
 import { ImportDialog } from '../components/ImportDialog'
 import { faturaMonth } from '../utils/cards'
-import type { AppData, Transaction } from '../types'
+import {
+  PAYMENT_METHODS,
+  isPaymentMethod,
+  paymentBreakdown,
+  paymentInfo,
+  paymentLabel,
+  paymentOf,
+} from '../utils/payment'
+import type { AppData, PaymentMethod, Transaction } from '../types'
+
+/* The last method used is the likeliest next one — remembered per device. */
+const METHOD_KEY = 'saldo:lastMethod'
+const lastMethod = (): PaymentMethod => {
+  const v = window.localStorage.getItem(METHOD_KEY)
+  return isPaymentMethod(v) ? v : 'pix'
+}
 
 /* 'YYYY-MM-DD' in local time — `toISOString` would shift the day in UTC-3. */
 const toDateInput = (d: Date): string => {
@@ -52,11 +67,14 @@ export function ExpensesView({
   const [query, setQuery] = useState('')
   /* 1 = à vista */
   const [parcels, setParcels] = useState(1)
-  /* '' = dinheiro / débito / pix */
+  const [method, setMethod] = useState<PaymentMethod>(lastMethod)
+  /* Only with 'credito': '' = a card not registered in Ajustes (no fatura) */
   const [cardId, setCardId] = useState('')
+  /* History filter: '' = all, 'none' = older records without a method */
+  const [payFilter, setPayFilter] = useState('')
   const [importing, setImporting] = useState(false)
   const cards = data.settings.cards ?? []
-  const card = cards.find((c) => c.id === cardId)
+  const card = method === 'credito' ? cards.find((c) => c.id === cardId) : undefined
   const descRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -73,13 +91,16 @@ export function ExpensesView({
     () => [...expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [expenses],
   )
+  const byMethod = useMemo(() => paymentBreakdown(expenses), [expenses])
   const visible = useMemo(() => {
     const q = normalize(query)
-    if (!q) return sorted
-    return sorted.filter((t) =>
-      normalize(`${t.description ?? ''} ${t.type}`).includes(q),
+    return sorted.filter(
+      (t) =>
+        (!payFilter || (paymentOf(t) ?? 'none') === payFilter) &&
+        (!q || normalize(`${t.description ?? ''} ${t.type} ${paymentLabel(t, cards)}`).includes(q)),
     )
-  }, [sorted, query])
+  }, [sorted, query, payFilter, cards])
+  const visibleTotal = useMemo(() => sumTotalValue(visible), [visible])
 
   const spentInCategory = useMemo(
     () =>
@@ -100,7 +121,6 @@ export function ExpensesView({
     parsedAmount > 0 && !landsLater ? (isSplit ? parsedAmount / parcels : parsedAmount) : 0
   const afterThis = spentInCategory + thisMonthPart
   const today = todayISO()
-  const cardNames = new Map(cards.map((c) => [c.id, `💳 ${c.name}`]))
 
   const resetForm = () => {
     setEditing(null)
@@ -117,12 +137,14 @@ export function ExpensesView({
     setDate(toDateInput(new Date(t.createdAt)))
     setCategory(categoryForType(t.type).key)
     setCardId(t.cardId ?? '')
+    setMethod(paymentOf(t) ?? lastMethod())
     descRef.current?.focus()
   }
 
   const submit = () => {
     if (!canSubmit) return
     const label = categoryLabel(category)
+    window.localStorage.setItem(METHOD_KEY, method)
     if (editing) {
       /* Moving a purchase to another card (or another day) can move it to another fatura. */
       const moved = card && (card.id !== editing.cardId || toISO(date) !== editing.createdAt)
@@ -133,11 +155,16 @@ export function ExpensesView({
         amount: parsedAmount,
         createdAt: toISO(date),
         cardId: card?.id,
+        method,
         ...(moved && !editing.installment ? { month: faturaMonth(card, date) } : {}),
+        /* Off the card, a purchase parked in a future fatura comes back to the open month. */
+        ...(!card && editing.cardId && !editing.installment && (editing.month ?? '') > activeMonth
+          ? { month: activeMonth }
+          : {}),
       })
     } else if (isSplit) {
       actions.addInstallments(
-        { kind: 'expense', type: label, description: description.trim(), cardId: card?.id },
+        { kind: 'expense', type: label, description: description.trim(), cardId: card?.id, method },
         parsedAmount,
         parcels,
         Number(date.slice(8, 10)),
@@ -151,11 +178,14 @@ export function ExpensesView({
         description: description.trim(),
         amount: parsedAmount,
         createdAt: toISO(date),
+        method,
         ...(card ? { cardId: card.id, month: targetMonth } : {}),
       })
     }
     resetForm()
-    descRef.current?.focus()
+    /* After the reset renders: focusing now would blur the amount field while it still holds the
+       old value, and its tidy-on-blur would put that value back. */
+    setTimeout(() => descRef.current?.focus())
   }
 
   const showForm = isMonthOpen || editing
@@ -218,10 +248,36 @@ export function ExpensesView({
             </div>
           </div>
 
-          {cards.length > 0 && (
-            <div className="mt-3.5">
+          <label className="field-label mt-3.5">Forma de pagamento</label>
+          <div role="radiogroup" aria-label="Forma de pagamento" className="flex flex-wrap gap-2">
+            {PAYMENT_METHODS.map((m) => {
+              const active = method === m.key
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setMethod(m.key)}
+                  className="press flex items-center gap-1.5 rounded-[9px] px-3 py-[7px] text-[12.5px] border"
+                  style={{
+                    borderColor: active ? m.color : 'rgb(var(--line-strong))',
+                    background: active ? softOf(m.color) : 'rgb(var(--surface))',
+                    color: active ? m.color : 'rgb(var(--ink-muted))',
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  <span aria-hidden>{m.icon}</span>
+                  {m.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {method === 'credito' && cards.length > 0 && (
+            <div className="mt-3">
               <label className="field-label" htmlFor="pay-with">
-                Pagar com
+                Qual cartão
               </label>
               <select
                 id="pay-with"
@@ -229,10 +285,10 @@ export function ExpensesView({
                 onChange={(e) => setCardId(e.target.value)}
                 className="field cursor-pointer"
               >
-                <option value="">Dinheiro, débito ou Pix</option>
+                <option value="">Outro cartão (sem fatura)</option>
                 {cards.map((c) => (
                   <option key={c.id} value={c.id}>
-                    Cartão {c.name}
+                    {c.name}
                   </option>
                 ))}
               </select>
@@ -242,6 +298,11 @@ export function ExpensesView({
                 </p>
               )}
             </div>
+          )}
+          {method === 'credito' && cards.length === 0 && (
+            <p className="text-[12px] text-ink-faint mt-2">
+              Cadastre o cartão em Ajustes para a compra cair na fatura certa e controlar o limite.
+            </p>
           )}
 
           {!editing && (
@@ -366,10 +427,35 @@ export function ExpensesView({
             </button>
             <ExportButton items={sorted} filenamePrefix={`despesas-${selectedMonth}`} />
             <span className="font-display font-semibold text-[15px] text-money-out tabular-nums">
-              {formatCurrencyShort(total)}
+              {formatCurrencyShort(payFilter || query ? visibleTotal : total)}
             </span>
           </div>
         </div>
+
+        {byMethod.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pt-3 pb-1 -mx-1 px-1" aria-label="Filtrar por forma de pagamento">
+            {[{ key: '', label: 'Todas', color: '', amount: total }, ...byMethod].map((m) => {
+              const active = payFilter === m.key
+              return (
+                <button
+                  key={m.key || 'all'}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPayFilter(active ? '' : m.key)}
+                  className={`press flex-none flex items-center gap-1.5 rounded-full border px-3 py-[5px] text-[12px] whitespace-nowrap ${
+                    active ? 'bg-night text-white border-night font-semibold' : 'border-line-strong text-ink-muted bg-surface hover:text-ink'
+                  }`}
+                >
+                  {m.color && <span className="w-2 h-2 rounded-full" style={{ background: m.color }} />}
+                  {m.label}
+                  <span className={`tabular-nums ${active ? 'text-white/75' : 'text-ink-faint'}`}>
+                    {formatCurrencyShort(m.amount)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {expenses.length > 5 && (
           <input
@@ -392,7 +478,14 @@ export function ExpensesView({
             }
           />
         ) : visible.length === 0 ? (
-          <EmptyState title="Nada encontrado" subtitle={`Nenhuma despesa com “${query}”.`} />
+          <EmptyState
+            title="Nada encontrado"
+            subtitle={
+              query
+                ? `Nenhuma despesa com “${query}”${payFilter ? ` em ${paymentInfo(payFilter as PaymentMethod).label}` : ''}.`
+                : 'Nenhuma despesa com essa forma de pagamento.'
+            }
+          />
         ) : (
           visible.map((t) => {
             const cat = categoryForType(t.type)
@@ -426,7 +519,7 @@ export function ExpensesView({
                       {cat.label} · {formatDateShort(t.createdAt)}
                       {t.recurringId ? ' · fixa' : ''}
                       {t.installment ? ` · parcela ${t.installment.index}/${t.installment.count}` : ''}
-                      {t.cardId ? ` · ${cardNames.get(t.cardId) ?? 'cartão'}` : ''}
+                      {paymentOf(t) ? ` · ${paymentLabel(t, cards)}` : ''}
                     </span>
                   </span>
                   <span className="font-display font-semibold text-[14.5px] text-money-out tabular-nums">

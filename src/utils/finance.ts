@@ -144,6 +144,7 @@ export const launchRecurring = (
       /* Dated on the 1st of its own month (noon, so UTC-3 doesn't push it back a day). */
       createdAt: new Date(`${month}-01T12:00:00`).toISOString(),
       recurringId: r.id,
+      ...(r.method ? { method: r.method } : {}),
       ...(r.dueDay ? { dueDate: dateInMonth(month, r.dueDay), paid: false } : {}),
     },
   }))

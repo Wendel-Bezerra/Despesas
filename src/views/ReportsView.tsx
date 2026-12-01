@@ -5,6 +5,7 @@ import { categoryBreakdown } from '../utils/breakdown'
 import { cashFlow, summarizeMonth, type MonthSummary } from '../utils/finance'
 import { formatCurrencyShort, formatPercent } from '../utils/format'
 import { formatMonthShort, prevMonthKey, type MonthKey } from '../utils/months'
+import { paymentBreakdown } from '../utils/payment'
 import type { AppData, Transaction } from '../types'
 
 const TREND_MONTHS = 6
@@ -29,6 +30,7 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
     savingsRate,
   } = summary
   const legend = useMemo(() => categoryBreakdown(expensesForMonth), [expensesForMonth])
+  const methods = useMemo(() => paymentBreakdown(expensesForMonth), [expensesForMonth])
 
   /* Same categories last month — the arrow says whether this month spent more or less. */
   const previous = useMemo(() => {
@@ -152,6 +154,43 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
           </div>
         )}
       </div>
+
+      {methods.length > 0 && (
+        <div className="card p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+            <h3 className="card-title">Por forma de pagamento</h3>
+            <span className="text-[12.5px] text-ink-faint">quanto saiu no Pix, no cartão…</span>
+          </div>
+          {/* One stacked bar shows the split at a glance; the list gives the numbers. */}
+          <div className="flex h-3 rounded-md overflow-hidden bg-track gap-[2px]">
+            {methods.map((m) => (
+              <div
+                key={m.key}
+                title={`${m.label} ${formatPercent(m.pct)}`}
+                className="h-full transition-[width] duration-500 ease-out"
+                style={{ width: `${m.pct}%`, background: m.color }}
+              />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 mt-4">
+            {methods.map((m) => (
+              <div key={m.key} className="flex items-center gap-2.5 text-[13px]">
+                <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: m.color }} />
+                <span className="font-medium flex-1 min-w-0 truncate">
+                  {m.label}
+                  <span className="text-ink-faint font-normal">
+                    {' '}
+                    · {m.count} {m.count === 1 ? 'gasto' : 'gastos'}
+                  </span>
+                </span>
+                <span className="text-ink-muted tabular-nums">
+                  {formatCurrencyShort(m.amount)} · {formatPercent(m.pct)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">

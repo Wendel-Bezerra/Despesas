@@ -104,7 +104,7 @@ export function CardSection({ settings, actions }: { settings: Settings; actions
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nome, ex: Nubank"
+            placeholder="Nome, ex: PicPay"
             aria-label="Nome do cartão"
             maxLength={20}
             className="field sm:flex-[1.3]"

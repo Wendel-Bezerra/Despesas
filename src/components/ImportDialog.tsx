@@ -5,13 +5,16 @@ import { activeCategories, categoryLabel, normalize } from '../utils/categories'
 import { formatCurrency, formatDateShort } from '../utils/format'
 import { formatMonthLabel } from '../utils/months'
 import { guessCategory, parseStatement, type StatementRow } from '../utils/statement'
-import type { AppData, Transaction } from '../types'
+import { PAYMENT_METHODS, guessPayment } from '../utils/payment'
+import type { AppData, PaymentMethod, Transaction } from '../types'
 
 interface Row extends StatementRow {
   key: string
   include: boolean
   category: string
   duplicate: boolean
+  /* '' = não informado */
+  method: PaymentMethod | ''
 }
 
 interface Props {
@@ -62,7 +65,14 @@ export function ImportDialog({ data, actions, onClose }: Props) {
       setRows(
         expenses.map((r, i) => {
           const duplicate = existing.has(fingerprint(r.date, r.amount, r.description))
-          return { ...r, key: `${i}`, include: !duplicate, category: guessCategory(r.description), duplicate }
+          return {
+            ...r,
+            key: `${i}`,
+            include: !duplicate,
+            category: guessCategory(r.description),
+            duplicate,
+            method: guessPayment(r.description) ?? '',
+          }
         }),
       )
     } catch (err) {
@@ -91,7 +101,7 @@ export function ImportDialog({ data, actions, onClose }: Props) {
       amount: r.amount,
       createdAt: new Date(`${r.date}T12:00:00`).toISOString(),
       month: monthFor(r.date),
-      ...(card ? { cardId: card.id } : {}),
+      ...(card ? { cardId: card.id, method: 'credito' as const } : r.method ? { method: r.method } : {}),
     }))
     actions.importTransactions(list)
     onClose()
@@ -202,18 +212,35 @@ export function ImportDialog({ data, actions, onClose }: Props) {
                         {r.duplicate ? ' · parece já lançado' : ''}
                       </span>
                     </span>
-                    <select
-                      value={r.category}
-                      onChange={(e) => update(r.key, { category: e.target.value })}
-                      aria-label={`Categoria de ${r.description}`}
-                      className="field !w-[130px] !py-1.5 !px-2 text-[12.5px] cursor-pointer"
-                    >
-                      {categories.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="flex flex-col sm:flex-row gap-1.5 flex-none">
+                      <select
+                        value={r.category}
+                        onChange={(e) => update(r.key, { category: e.target.value })}
+                        aria-label={`Categoria de ${r.description}`}
+                        className="field !w-[124px] !py-1.5 !px-2 text-[12.5px] cursor-pointer"
+                      >
+                        {categories.map((c) => (
+                          <option key={c.key} value={c.key}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                      {!card && (
+                        <select
+                          value={r.method}
+                          onChange={(e) => update(r.key, { method: e.target.value as PaymentMethod | '' })}
+                          aria-label={`Forma de pagamento de ${r.description}`}
+                          className="field !w-[124px] !py-1.5 !px-2 text-[12.5px] cursor-pointer"
+                        >
+                          <option value="">Pagamento?</option>
+                          {PAYMENT_METHODS.map((m) => (
+                            <option key={m.key} value={m.key}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </span>
                     <span className="text-[13px] font-semibold tabular-nums text-money-out w-[88px] text-right">
                       −{formatCurrency(r.amount)}
                     </span>
