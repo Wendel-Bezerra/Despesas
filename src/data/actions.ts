@@ -10,6 +10,7 @@ import {
 } from '../utils/finance'
 import type { CustomCategory } from '../utils/categories'
 import { formatMonthLabel } from '../utils/months'
+import { formatCurrency } from '../utils/format'
 import type {
   AppData,
   Change,
@@ -214,7 +215,16 @@ export const createActions = (repo: Repository, get: () => AppData) => {
     },
 
     closeMonth() {
-      send(closeMonthChanges(get()))
+      const changes = closeMonthChanges(get())
+      send(changes)
+      const yields = changes.reduce(
+        (s, c) =>
+          c.op === 'putTransaction' && c.value.kind === 'investment'
+            ? s + (c.value.yields?.slice(-1)[0]?.amount ?? 0)
+            : s,
+        0,
+      )
+      if (yields > 0) toast(`Rendimento do mês creditado: +${formatCurrency(yields)}`)
     },
 
     /* Applies to the open month and every month after it; closed months keep their snapshot. */

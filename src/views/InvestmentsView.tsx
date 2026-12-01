@@ -7,7 +7,7 @@ import { MoneyInput } from '../components/MoneyInput'
 import { InvestmentRow } from '../components/InvestmentRow'
 import type { Actions } from '../data/actions'
 import { formatMoneyInput, parseMoney } from '../utils/money'
-import { INVESTMENT_TYPES, investmentColor, monthlyReturn } from '../utils/investments'
+import { INVESTMENT_TYPES, investmentColor, nextYield } from '../utils/investments'
 import { getTotalValue, getWithdrawnTotal, getYieldTotal, sumTotalValue } from '../utils/totals'
 import {
   formatMonthLabel,
@@ -51,7 +51,7 @@ export function InvestmentsView({
   /* Principal + rendimentos recebidos — o que a carteira vale hoje. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
-    () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
+    () => investments.reduce((s, i) => s + nextYield(i), 0),
     [investments],
   )
   const realised = useMemo(
@@ -129,9 +129,9 @@ export function InvestmentsView({
           valueColor='rgb(var(--ink))'
         />
         <StatCard
-          label="Rendimento estimado"
+          label="Rende na virada do mês"
           value={formatCurrency(projected)}
-          sub="por mês, pela taxa informada"
+          sub={`entra sozinho ao fechar ${formatMonthShort(activeMonth)}`}
           valueColor='rgb(var(--in))'
         />
         <StatCard
@@ -140,7 +140,7 @@ export function InvestmentsView({
           sub={
             withdrawnTotal > 0
               ? `somados ao saldo · ${formatCurrencyShort(withdrawnTotal)} resgatados`
-              : 'use “+ Rendimento” em cada investimento'
+              : 'creditados ao fechar cada mês'
           }
           valueColor='rgb(var(--ink))'
         />

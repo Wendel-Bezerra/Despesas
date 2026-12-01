@@ -1,4 +1,6 @@
 import { normalize } from './categories'
+import { getTotalValue } from './totals'
+import type { Transaction } from '../types'
 
 /* Options offered in the "novo investimento" select. */
 export const INVESTMENT_TYPES = [
@@ -27,6 +29,12 @@ const FALLBACK = 'rgb(var(--invest))'
 export const investmentColor = (type: string): string =>
   COLORS[normalize(type)] ?? FALLBACK
 
-/* Monthly return projected from the stored rate (% per month). */
-export const monthlyReturn = (amount: number, rate?: number): number =>
-  amount * ((rate ?? 0) / 100)
+/*
+  What the next turn of the month will credit: the rate applied to what the investment is worth now
+  (applied + earlier yields − withdrawals), so yields compound. Rounded to cents, as a bank would.
+*/
+export const nextYield = (t: Transaction): number => {
+  const value = getTotalValue(t)
+  if (!t.rate || t.rate <= 0 || value <= 0) return 0
+  return Math.round(value * t.rate) / 100
+}

@@ -13,6 +13,10 @@ export interface YieldEntry {
   createdAt: string
   /* Open month when it was recorded (missing on old records) */
   month?: MonthKey
+  /* Credited by itself when `fromMonth` was closed, at the rate below (% per month) */
+  auto?: boolean
+  fromMonth?: MonthKey
+  rate?: number
 }
 
 /* Money taken back out of an investment. It returns to the balance of the month it happened in. */

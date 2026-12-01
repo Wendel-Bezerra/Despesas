@@ -52,6 +52,11 @@ arquivo, e também aceita a exportação JSON antiga.
 
 - Saldo do mês = renda (salário + extras) − despesas − aportes do mês.
 - Rendimento soma no saldo investido, mas nunca entra no salário.
+- Rendimento automático: investimento com taxa (% ao mês) rende só na virada. Ao fechar o mês, cada
+  um recebe a taxa sobre o valor que tem naquele momento (aplicado + rendimentos anteriores −
+  resgates), então os juros se acumulam. Vale o mês inteiro mesmo que o dinheiro tenha entrado no
+  último dia. O crédito entra no mês que abre, e fechar o mesmo mês de novo não paga duas vezes.
+  Investimentos sem taxa (ações, cripto) seguem com "+ Rendimento" manual.
 - Fechar o mês congela o salário dele. Um aumento depois não reescreve o histórico.
 - Despesas fixas são lançadas quando o mês abre, uma única vez por mês, mesmo que você apague o
   lançamento. Com dia de vencimento, viram contas a pagar (atrasada / vence hoje / paga).

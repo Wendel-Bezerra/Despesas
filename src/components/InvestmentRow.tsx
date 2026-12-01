@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MoneyInput } from './MoneyInput'
 import type { Actions } from '../data/actions'
 import { formatCurrency, formatCurrencyShort, formatDateShort, formatRate } from '../utils/format'
-import { investmentColor, monthlyReturn } from '../utils/investments'
+import { investmentColor, nextYield } from '../utils/investments'
 import { parseMoney } from '../utils/money'
 import { formatMonthShort, getTransactionMonth } from '../utils/months'
 import { getTotalValue, getWithdrawnTotal, getYieldTotal } from '../utils/totals'
@@ -29,7 +29,7 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
   const yields = getYieldTotal(i)
   const withdrawn = getWithdrawnTotal(i)
   const current = getTotalValue(i)
-  const monthly = monthlyReturn(i.amount, i.rate)
+  const monthly = nextYield(i)
   const parsed = parseMoney(value)
   const valid = parsed > 0 && (mode !== 'withdraw' || parsed <= current + 0.001)
 
@@ -77,7 +77,12 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
             {formatCurrencyShort(current)}
           </div>
           {monthly > 0 && (
-            <div className="text-xs text-money-in font-semibold">+{formatCurrency(monthly)}/mês</div>
+            <div
+              className="text-xs text-money-in font-semibold"
+              title="Entra sozinho quando o mês for fechado, sobre o valor atual"
+            >
+              +{formatCurrency(monthly)} na virada
+            </div>
           )}
         </div>
         <button
@@ -182,7 +187,11 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
               className="flex items-center gap-3 py-1.5 text-[12.5px] border-b border-line-soft last:border-0"
             >
               <span className="flex-1 text-ink-muted">
-                {h.kind === 'yield' ? 'Rendimento' : 'Resgate'}
+                {h.kind === 'withdraw'
+                  ? 'Resgate'
+                  : h.auto && h.fromMonth
+                    ? `Rendimento de ${formatMonthShort(h.fromMonth)}${h.rate ? ` (${formatRate(h.rate)})` : ''}`
+                    : 'Rendimento'}
                 {h.createdAt ? ` · ${formatDateShort(h.createdAt)}` : ''}
               </span>
               <span
