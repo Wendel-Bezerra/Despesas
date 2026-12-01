@@ -117,22 +117,22 @@ export function InvestmentsView({
           label="Saldo investido"
           value={formatCurrencyShort(totalInvested)}
           sub={`aplicado + rendimentos, até ${formatMonthLabel(selectedMonth)}`}
-          valueColor="#4f7ce6"
+          valueColor='rgb(var(--invest))'
           tag="acumulado"
-          tagColor="#4f7ce6"
-          tagBg="#eaf0fc"
+          tagColor='rgb(var(--invest))'
+          tagBg='rgb(var(--invest-soft))'
         />
         <StatCard
           label={`Aplicado em ${formatMonthShort(selectedMonth)}`}
           value={formatCurrencyShort(investedThisMonth)}
           sub="descontado do salário do mês"
-          valueColor="#1b1e24"
+          valueColor='rgb(var(--ink))'
         />
         <StatCard
           label="Rendimento estimado"
           value={formatCurrency(projected)}
           sub="por mês, pela taxa informada"
-          valueColor="#1f9d5f"
+          valueColor='rgb(var(--in))'
         />
         <StatCard
           label="Rendimentos recebidos"
@@ -142,14 +142,14 @@ export function InvestmentsView({
               ? `somados ao saldo · ${formatCurrencyShort(withdrawnTotal)} resgatados`
               : 'use “+ Rendimento” em cada investimento'
           }
-          valueColor="#1b1e24"
+          valueColor='rgb(var(--ink))'
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-4 items-start">
         <div className="card p-5 sm:p-6">
           <h3 className="card-title mb-1">Distribuição da carteira</h3>
-          <p className="text-[12.5px] text-[#8a8f99] mb-4">% investido em cada projeto</p>
+          <p className="text-[12.5px] text-ink-faint mb-4">% investido em cada projeto</p>
 
           {investments.length === 0 ? (
             <EmptyState
@@ -168,7 +168,7 @@ export function InvestmentsView({
                   inset={28}
                   caption="Saldo investido"
                   value={formatCurrencyShort(totalInvested)}
-                  valueColor="#4f7ce6"
+                  valueColor='rgb(var(--invest))'
                 />
               </div>
 
@@ -201,7 +201,7 @@ export function InvestmentsView({
           {!isMonthOpen && !editing ? (
             <div className="card p-5 sm:p-6">
               <h3 className="card-title">Mês fechado</h3>
-              <p className="text-[13.5px] text-[#797e88] mt-1.5 capitalize">
+              <p className="text-[13.5px] text-ink-muted mt-1.5 capitalize">
                 {formatMonthLabel(selectedMonth)} já foi fechado.
               </p>
               <p className="text-[13px] text-ink-faint mt-3">
@@ -211,7 +211,7 @@ export function InvestmentsView({
               <button
                 type="button"
                 onClick={onGoToActiveMonth}
-                className="press w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+                className="press w-full mt-5 bg-night hover:bg-night-hover text-white rounded-[11px] py-[13px]
                            text-sm font-semibold capitalize"
               >
                 Ir para {formatMonthLabel(activeMonth)}
@@ -238,7 +238,7 @@ export function InvestmentsView({
                 </button>
               )}
             </div>
-            <p className="text-[12.5px] text-[#8a8f99] mb-4 capitalize">
+            <p className="text-[12.5px] text-ink-faint mb-4 capitalize">
               {editing
                 ? `Aplicado em ${formatMonthLabel(getTransactionMonth(editing))}`
                 : `Sai do salário de ${formatMonthLabel(activeMonth)}`}
@@ -302,7 +302,7 @@ export function InvestmentsView({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="press w-full mt-4 bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px]
+              className="press w-full mt-4 bg-money-invest hover:bg-money-invest/90 text-white rounded-[11px]
                          py-[13px] text-sm font-semibold
                          disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-money-invest"
             >
@@ -312,7 +312,7 @@ export function InvestmentsView({
           )}
 
           <div className="card px-5 sm:px-6 pt-2 pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-[#f1f0ea]">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-4 border-b border-line-soft">
               <h3 className="card-title">Carteira acumulada</h3>
               <ExportButton items={investments} filenamePrefix="investimentos" />
             </div>

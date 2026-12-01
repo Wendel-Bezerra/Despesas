@@ -58,6 +58,17 @@ arquivo, e também aceita a exportação JSON antiga.
 - Compra parcelada: o total é dividido em parcelas, uma por mês a partir do mês aberto. Os
   centavos que sobram vão na 1ª parcela. Remover uma parcela remove a compra inteira (com desfazer).
 - Resgate de investimento: sai do saldo investido e volta para o saldo do mês em que foi feito.
+- Cartão de crédito: a compra entra no mês em que a fatura vence. Compras a partir do dia de
+  fechamento vão para a fatura seguinte; se o vencimento vem antes do fechamento no calendário, a
+  fatura vence no mês seguinte ao fechamento. Faturas pagas liberam o limite.
+- Forma de pagamento: cada despesa leva Pix, débito, crédito, dinheiro ou boleto. Crédito num
+  cartão cadastrado vai para a fatura dele. O histórico filtra por forma e o relatório mostra quanto
+  saiu em cada uma; lançamentos antigos aparecem como "Não informado". Despesas fixas podem ter
+  forma própria, e na importação ela é sugerida pelo texto do extrato ("PIX ENVIADO", "SAQUE"…).
+- Importar extrato (CSV ou OFX): em extrato de conta, valores negativos são gastos e positivos são
+  ignorados; em extrato de cartão (tudo positivo), tudo é gasto. Linhas com mesma data, valor e
+  descrição de um lançamento existente vêm desmarcadas.
+- Tema claro/escuro: cores em variáveis CSS (`src/index.css`); a escolha fica no aparelho.
 - Taxa de poupança = (renda − despesas) ÷ renda. Dinheiro investido conta como poupado.
 - Metas: o progresso é o valor dos investimentos ligados à meta. A reserva de emergência segue a
   média de gastos dos últimos 3 meses fechados × o número de meses escolhido.

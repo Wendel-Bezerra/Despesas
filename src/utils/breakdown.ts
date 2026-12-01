@@ -1,4 +1,4 @@
-import { CATEGORIES, categoryForType } from './categories'
+import { allCategories, categoryForType } from './categories'
 import { getTotalValue } from './totals'
 import type { Transaction } from '../types'
 
@@ -24,7 +24,8 @@ export const categoryBreakdown = (expenses: Transaction[]): CategorySlice[] => {
   const total = [...totals.values()].reduce((s, v) => s + v, 0)
   const max = Math.max(1, ...totals.values())
 
-  return CATEGORIES.filter((c) => totals.has(c.key))
+  return allCategories()
+    .filter((c) => totals.has(c.key))
     .map((c) => {
       const amount = totals.get(c.key) as number
       return {

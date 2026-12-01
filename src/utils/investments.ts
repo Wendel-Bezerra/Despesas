@@ -11,7 +11,7 @@ export const INVESTMENT_TYPES = [
 ] as const
 
 const COLORS: Record<string, string> = {
-  'renda fixa': '#4f7ce6',
+  'renda fixa': 'rgb(var(--invest))',
   'tesouro direto': '#3aa0d9',
   tesouro: '#3aa0d9',
   acoes: '#6a5ae0',
@@ -22,7 +22,7 @@ const COLORS: Record<string, string> = {
   poupanca: '#8a94a6',
 }
 
-const FALLBACK = '#4f7ce6'
+const FALLBACK = 'rgb(var(--invest))'
 
 export const investmentColor = (type: string): string =>
   COLORS[normalize(type)] ?? FALLBACK

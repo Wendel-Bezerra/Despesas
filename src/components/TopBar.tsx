@@ -34,14 +34,14 @@ export function TopBar({
   const showMonthControl = view !== 'ajustes' && view !== 'metas'
 
   const secondaryButton =
-    'press bg-white border border-[#e6e5df] rounded-[11px] px-[14px] py-[9px] text-[13px] sm:text-[13.5px] ' +
-    'font-medium text-ink-muted hover:text-ink hover:border-[#d8d7d0]'
+    'press bg-surface border border-line rounded-[11px] px-[14px] py-[9px] text-[13px] sm:text-[13.5px] ' +
+    'font-medium text-ink-muted hover:text-ink hover:border-line-hover'
 
   return (
     <header
       className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between
                  px-4 sm:px-6 lg:px-10 pt-4 sm:pt-[26px] pb-4 sm:pb-[22px]
-                 border-b border-[#eae9e3]"
+                 border-b border-line"
     >
       <div className="flex items-center gap-3">
         {/* The sidebar carries the brand on desktop; on mobile it lives here. */}
@@ -51,7 +51,7 @@ export function TopBar({
           <h1 className="font-display text-xl sm:text-[26px] font-semibold tracking-[-0.025em] leading-[1.15] truncate">
             {title}
           </h1>
-          <p className="text-[#797e88] text-[12.5px] sm:text-[13.5px] mt-0.5 sm:mt-[3px] truncate">
+          <p className="text-ink-muted text-[12.5px] sm:text-[13.5px] mt-0.5 sm:mt-[3px] truncate">
             {subtitle}
           </p>
         </div>
@@ -59,13 +59,13 @@ export function TopBar({
 
       <div className="flex items-center flex-wrap gap-2 sm:gap-3">
         {showMonthControl && (
-          <div className="flex items-center gap-1 bg-white border border-[#e6e5df] rounded-[11px] p-1">
+          <div className="flex items-center gap-1 bg-surface border border-line rounded-[11px] p-1">
             <button
               type="button"
               onClick={() => onSelectMonth(prevMonthKey(selectedMonth))}
               title="Mês anterior"
               aria-label="Mês anterior"
-              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
+              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-track
                          hover:text-ink"
             >
               ‹
@@ -74,7 +74,7 @@ export function TopBar({
             <div className="flex items-center gap-2 px-1 sm:px-2 text-[13px] sm:text-[13.5px] font-medium capitalize whitespace-nowrap">
               <span
                 className="w-[7px] h-[7px] rounded-full flex-none"
-                style={{ background: isViewingActiveMonth ? '#25b06b' : '#c4c3bc' }}
+                style={{ background: isViewingActiveMonth ? 'rgb(var(--in-bright))' : 'rgb(var(--ink-ghost))' }}
                 title={isViewingActiveMonth ? 'Mês aberto' : 'Mês fechado'}
               />
               {formatMonthLabel(selectedMonth)}
@@ -86,7 +86,7 @@ export function TopBar({
               disabled={isViewingActiveMonth}
               title={isViewingActiveMonth ? 'Este é o mês aberto' : 'Próximo mês'}
               aria-label="Próximo mês"
-              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-[#f2f1ec]
+              className="press w-8 h-8 sm:w-7 sm:h-7 rounded-lg text-ink-faint hover:bg-track
                          hover:text-ink
                          disabled:opacity-30 disabled:hover:bg-transparent"
             >
@@ -119,7 +119,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onNewExpense}
-          className="press ml-auto lg:ml-0 bg-night hover:bg-black text-white rounded-[11px]
+          className="press ml-auto lg:ml-0 bg-night hover:bg-night-hover text-white rounded-[11px]
                      px-4 sm:px-[18px] py-[10px] sm:py-[11px] text-[13px] sm:text-[13.5px]
                      font-semibold flex items-center gap-[7px] whitespace-nowrap"
         >

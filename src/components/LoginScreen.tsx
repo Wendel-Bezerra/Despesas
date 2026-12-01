@@ -33,7 +33,7 @@ export function LoginScreen() {
           type="button"
           onClick={login}
           disabled={busy}
-          className="press w-full mt-6 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+          className="press w-full mt-6 bg-night hover:bg-night-hover text-white rounded-[11px] py-[13px]
                      text-sm font-semibold disabled:opacity-60"
         >
           {busy ? 'Abrindo o Google…' : 'Entrar com Google'}

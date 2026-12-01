@@ -24,7 +24,7 @@ export function StatCard({ label, value, sub, valueColor, tag, tagColor, tagBg }
       </div>
       <div
         className="stat-value text-[27px] mt-3"
-        style={{ color: valueColor ?? '#1b1e24' }}
+        style={{ color: valueColor ?? 'rgb(var(--ink))' }}
       >
         {value}
       </div>

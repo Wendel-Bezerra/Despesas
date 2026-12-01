@@ -9,6 +9,7 @@ import { changesFor, hasContent } from './data/changes'
 import { readLocalData } from './data/localRepository'
 import type { Repository } from './data/repository'
 import { useRepoState, useSession, type CloudUser } from './data/useSession'
+import { registerCategories } from './utils/categories'
 import { summarizeMonth } from './utils/finance'
 import { DashboardView } from './views/DashboardView'
 import { ExpensesView } from './views/ExpensesView'
@@ -61,6 +62,8 @@ interface ShellProps {
 }
 
 function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
+  /* Before any child renders: every categoryForType below sees the user's categories. */
+  registerCategories(data.settings.customCategories, data.settings.hiddenCategories)
   const dataRef = useRef(data)
   dataRef.current = data
   const actions = useMemo(() => createActions(repo, () => dataRef.current), [repo])
@@ -124,7 +127,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
               <button
                 type="button"
                 onClick={() => repo.apply(changesFor(localToImport))}
-                className="press bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
+                className="press bg-money-invest hover:bg-money-invest/90 text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold"
               >
                 Enviar para a nuvem
               </button>
@@ -134,6 +137,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
           {view === 'dashboard' && (
             <DashboardView
               data={data}
+              selectedMonth={selectedMonth}
               summary={summary}
               isMonthOpen={isMonthOpen}
               actions={actions}
@@ -143,6 +147,7 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
 
           {view === 'despesas' && (
             <ExpensesView
+              data={data}
               expenses={summary.expenses}
               budgets={data.settings.budgets}
               selectedMonth={selectedMonth}

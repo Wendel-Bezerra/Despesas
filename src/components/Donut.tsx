@@ -18,10 +18,10 @@ export function Donut({ slices, size, inset, caption, value, valueColor }: Props
         style={{ background: conicGradient(slices) }}
       />
       <div
-        className="absolute bg-white rounded-full flex flex-col items-center justify-center"
+        className="absolute bg-surface rounded-full flex flex-col items-center justify-center"
         style={{ inset }}
       >
-        <span className="text-[11px] text-[#8a8f99]">{caption}</span>
+        <span className="text-[11px] text-ink-faint">{caption}</span>
         <span
           className="font-display font-semibold text-xl tracking-[-0.02em]"
           style={{ color: valueColor }}

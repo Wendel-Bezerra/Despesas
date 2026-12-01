@@ -11,7 +11,7 @@ export function MobileNav({ view, onNavigate }: Props) {
   return (
     <nav
       className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-panel/95 backdrop-blur
-                 border-t border-[#e9e8e2] flex
+                 border-t border-line flex
                  pb-[env(safe-area-inset-bottom)]"
     >
       {NAV_ITEMS.map((item) => {
@@ -23,7 +23,7 @@ export function MobileNav({ view, onNavigate }: Props) {
             onClick={() => onNavigate(item.key)}
             className={`press flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium
                         ${
-                          active ? 'text-ink' : 'text-[#a9adb5]'
+                          active ? 'text-ink' : 'text-ink-faint'
                         }`}
           >
             <span

@@ -1,3 +1,5 @@
+import type { CustomCategory } from './utils/categories'
+
 export type TransactionKind = 'expense' | 'investment'
 
 export type View = 'dashboard' | 'despesas' | 'investimentos' | 'metas' | 'relatorios' | 'ajustes'
@@ -30,6 +32,9 @@ export interface Installment {
   count: number
 }
 
+/* How an expense was paid. 'credito' with a cardId goes on that card's fatura. */
+export type PaymentMethod = 'pix' | 'debito' | 'credito' | 'dinheiro' | 'boleto'
+
 export interface Transaction {
   id: string
   kind: TransactionKind
@@ -54,6 +59,10 @@ export interface Transaction {
   /* Expenses only — 'YYYY-MM-DD'. Bills with a due date can be marked as paid. */
   dueDate?: string
   paid?: boolean
+  /* Expenses only — bought on this credit card. `month` is then the month the fatura is due. */
+  cardId?: string
+  /* Expenses only — Pix, débito, crédito… Missing on records made before it existed. */
+  method?: PaymentMethod
 }
 
 export interface IncomeEntry {
@@ -69,6 +78,19 @@ export interface MonthRecord {
   closedAt?: string
   /* Recurring ids already launched in this month — deleting the generated expense must not resurrect it. */
   recurringApplied?: string[]
+  /* Credit cards whose fatura due this month was paid */
+  cardsPaid?: string[]
+}
+
+export interface CreditCard {
+  id: string
+  name: string
+  color: string
+  /* Purchases on or after this day go to the next fatura */
+  closingDay: number
+  dueDay: number
+  limit?: number
+  createdAt: string
 }
 
 export interface RecurringExpense {
@@ -81,6 +103,7 @@ export interface RecurringExpense {
   createdAt: string
   /* Day of the month the bill is due (1–31). Launched expenses get a dueDate from it. */
   dueDay?: number
+  method?: PaymentMethod
 }
 
 /* Something to save for. Progress is the value of the investments linked by goalId. */
@@ -103,6 +126,11 @@ export interface Settings {
   defaultSalary: number
   /* Monthly limit per category key */
   budgets: Record<string, number>
+  /* Categories the user created */
+  customCategories?: CustomCategory[]
+  /* Built-in category keys the user doesn't use — hidden from the pickers */
+  hiddenCategories?: string[]
+  cards?: CreditCard[]
 }
 
 export interface AppData {

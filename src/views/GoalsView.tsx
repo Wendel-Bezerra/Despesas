@@ -20,7 +20,7 @@ interface Props {
 
 const ghost =
   'press border border-line-strong rounded-[9px] px-3 py-[7px] text-[12.5px] font-medium ' +
-  'text-ink-muted bg-white hover:text-ink hover:border-[#d8d7d0]'
+  'text-ink-muted bg-surface hover:text-ink hover:border-line-hover'
 
 export function GoalsView({ data, actions }: Props) {
   const progress = useMemo(() => data.goals.map((g) => goalProgress(g, data)), [data])
@@ -113,7 +113,7 @@ function EmergencyInvite({ avg, actions }: { avg: number; actions: Actions }) {
                 createdAt: new Date().toISOString(),
               })
             }
-            className="press bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold whitespace-nowrap"
+            className="press bg-money-invest hover:bg-money-invest/90 text-white rounded-[11px] px-4 py-2.5 text-[13.5px] font-semibold whitespace-nowrap"
           >
             Criar reserva
           </button>
@@ -140,7 +140,7 @@ function GoalCard({
   const [value, setValue] = useState('')
   const parsed = parseMoney(value)
   const { goal, saved, target, ratio, perMonth, monthsLeft, done } = p
-  const color = done ? '#1f9d5f' : '#4f7ce6'
+  const color = done ? 'rgb(var(--in))' : 'rgb(var(--invest))'
 
   const save = () => {
     if (!(parsed > 0)) return
@@ -172,7 +172,7 @@ function GoalCard({
         </div>
         <span
           className="text-[11px] font-semibold px-[9px] py-[3px] rounded-full whitespace-nowrap"
-          style={{ color, background: done ? '#e7f5ee' : '#eaf0fc' }}
+          style={{ color, background: done ? 'rgb(var(--in-soft))' : 'rgb(var(--invest-soft))' }}
         >
           {done ? 'concluída 🎉' : formatPercent(ratio * 100)}
         </span>
@@ -185,7 +185,7 @@ function GoalCard({
         <span className="text-[13px] text-ink-faint">de {formatCurrencyShort(target)}</span>
       </div>
 
-      <div className="h-2.5 bg-[#f2f1ec] rounded-md overflow-hidden mt-2.5">
+      <div className="h-2.5 bg-track rounded-md overflow-hidden mt-2.5">
         <div
           className="h-full w-full rounded-md origin-left transition-transform duration-500"
           style={{
@@ -241,7 +241,7 @@ function GoalCard({
           <button
             type="button"
             onClick={() => setSaving(true)}
-            className="press bg-money-invest hover:bg-[#3f6fd6] text-white rounded-[10px] px-3.5 py-[7px] text-[12.5px] font-semibold"
+            className="press bg-money-invest hover:bg-money-invest/90 text-white rounded-[10px] px-3.5 py-[7px] text-[12.5px] font-semibold"
           >
             + Guardar dinheiro
           </button>
@@ -378,7 +378,7 @@ function GoalForm({
       <button
         type="submit"
         disabled={!canSave}
-        className="press w-full mt-5 bg-night hover:bg-black text-white rounded-[11px] py-[13px]
+        className="press w-full mt-5 bg-night hover:bg-night-hover text-white rounded-[11px] py-[13px]
                    text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {editing ? 'Salvar meta' : 'Criar meta'}

@@ -3,9 +3,71 @@
 @tailwind utilities;
 
 @layer base {
+  /* Colour tokens as 'r g b' so Tailwind can add alpha. Light by default, dark under .dark. */
   :root {
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    color-scheme: light;
+    --canvas: 244 244 241;
+    --panel: 251 251 249;
+    --surface: 255 255 255;
+    --field: 250 250 248;
+    --subtle: 247 247 244;
+    --track: 242 241 236;
+    --line: 236 235 229;
+    --line-soft: 244 243 238;
+    --line-strong: 226 225 218;
+    --line-hover: 216 215 208;
+    --ink: 27 30 36;
+    --ink-muted: 124 129 139;
+    --ink-faint: 146 151 161;
+    --ink-ghost: 196 195 188;
+    --night: 18 22 28;
+    --night-soft: 38 44 54;
+    --night-hover: 0 0 0;
+    --in: 31 157 95;
+    --in-bright: 37 176 107;
+    --in-soft: 231 245 238;
+    --in-line: 211 236 223;
+    --out: 224 85 76;
+    --out-soft: 252 236 235;
+    --out-line: 246 216 213;
+    --invest: 79 124 230;
+    --invest-soft: 234 240 252;
+    --invest-line: 214 226 248;
+    --warn: 194 112 47;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --canvas: 14 16 19;
+    --panel: 19 22 27;
+    --surface: 26 30 36;
+    --field: 32 37 44;
+    --subtle: 32 36 43;
+    --track: 42 47 55;
+    --line: 42 47 55;
+    --line-soft: 34 38 45;
+    --line-strong: 54 60 70;
+    --line-hover: 74 81 92;
+    --ink: 233 235 239;
+    --ink-muted: 160 167 179;
+    --ink-faint: 118 125 137;
+    --ink-ghost: 79 86 97;
+    --night: 44 51 62;
+    --night-soft: 58 66 79;
+    --night-hover: 56 64 76;
+    --in: 60 196 131;
+    --in-bright: 70 214 144;
+    --in-soft: 21 41 31;
+    --in-line: 34 67 49;
+    --out: 240 109 99;
+    --out-soft: 47 27 26;
+    --out-line: 77 42 39;
+    --invest: 115 154 243;
+    --invest-soft: 24 35 56;
+    --invest-line: 40 57 92;
+    --warn: 235 154 85;
   }
 
   html,
@@ -32,7 +94,7 @@
   }
 
   button:focus-visible {
-    outline: 2px solid #4f7ce6;
+    outline: 2px solid rgb(var(--invest));
     outline-offset: 2px;
   }
 
@@ -42,21 +104,21 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #dcdbd4;
+    background: rgb(var(--line-hover));
     border-radius: 8px;
-    border: 3px solid #f4f4f1;
+    border: 3px solid rgb(var(--canvas));
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white border border-line rounded-2xl;
+    @apply bg-surface border border-line rounded-2xl;
   }
 
   /* 16px on mobile — anything smaller makes iOS Safari zoom in on focus. */
   .field {
     @apply w-full border border-line-strong rounded-[10px] px-[13px] py-[11px] text-base sm:text-sm
-           bg-[#fafaf8] transition-colors duration-150 focus:border-night;
+           bg-field transition-colors duration-150 focus:border-ink-faint;
   }
 
   .field-label {
