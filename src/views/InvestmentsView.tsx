@@ -7,7 +7,7 @@ import { MoneyInput } from '../components/MoneyInput'
 import { InvestmentRow } from '../components/InvestmentRow'
 import type { Actions } from '../data/actions'
 import { formatMoneyInput, parseMoney } from '../utils/money'
-import { INVESTMENT_TYPES, investmentColor, nextYield } from '../utils/investments'
+import { INVESTMENT_TYPES, daysInMonth, investmentColor, nextYield } from '../utils/investments'
 import { getTotalValue, getWithdrawnTotal, getYieldTotal, sumTotalValue } from '../utils/totals'
 import {
   formatMonthLabel,
@@ -17,6 +17,17 @@ import {
 } from '../utils/months'
 import { formatCurrency, formatCurrencyShort, formatPercent } from '../utils/format'
 import type { Goal, Transaction } from '../types'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+/* 'YYYY-MM-DD' in local time */
+const toDateInput = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+/* Today, kept inside the open month — that's the month whose salary pays for it. */
+const defaultDate = (month: MonthKey): string => {
+  const today = toDateInput(new Date())
+  if (today.startsWith(month)) return today
+  return today < month ? `${month}-01` : `${month}-${pad(daysInMonth(month))}`
+}
 
 interface Props {
   /* Everything applied up to and including the selected month — the carteira carries over. */
@@ -46,13 +57,14 @@ export function InvestmentsView({
   const [amount, setAmount] = useState('')
   const [rate, setRate] = useState('')
   const [goalId, setGoalId] = useState('')
+  const [date, setDate] = useState(() => defaultDate(activeMonth))
   const goalNames = useMemo(() => new Map(goals.map((g) => [g.id, g.name])), [goals])
 
   /* Principal + rendimentos recebidos — o que a carteira vale hoje. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
-    () => investments.reduce((s, i) => s + nextYield(i), 0),
-    [investments],
+    () => investments.reduce((s, i) => s + nextYield(i, activeMonth), 0),
+    [investments, activeMonth],
   )
   const realised = useMemo(
     () => investments.reduce((s, i) => s + getYieldTotal(i), 0),
@@ -77,6 +89,7 @@ export function InvestmentsView({
     setAmount('')
     setRate('')
     setGoalId('')
+    setDate(defaultDate(activeMonth))
   }
 
   const startEdit = (t: Transaction) => {
@@ -86,6 +99,7 @@ export function InvestmentsView({
     setAmount(formatMoneyInput(t.amount))
     setRate(t.rate ? String(t.rate).replace('.', ',') : '')
     setGoalId(t.goalId ?? '')
+    setDate(toDateInput(new Date(t.createdAt)))
   }
 
   const submit = () => {
@@ -96,6 +110,7 @@ export function InvestmentsView({
       amount: parsedAmount,
       rate: Number.isFinite(parsedRate) ? parsedRate : 0,
       goalId: goalId || undefined,
+      createdAt: new Date(`${date}T12:00:00`).toISOString(),
     }
     if (editing) {
       actions.updateTransaction({ ...editing, ...fields })
@@ -103,7 +118,6 @@ export function InvestmentsView({
       actions.addTransaction({
         id: crypto.randomUUID(),
         kind: 'investment',
-        createdAt: new Date().toISOString(),
         ...fields,
       })
     }
@@ -283,6 +297,26 @@ export function InvestmentsView({
               />
             </div>
 
+            <label className="flex items-center gap-2.5 mt-[11px] text-[13px] text-ink-muted">
+              <span className="flex-none">Data da aplicação</span>
+              <input
+                type="date"
+                value={date}
+                min={`${editing ? getTransactionMonth(editing) : activeMonth}-01`}
+                max={`${editing ? getTransactionMonth(editing) : activeMonth}-${pad(
+                  daysInMonth(editing ? getTransactionMonth(editing) : activeMonth),
+                )}`}
+                onChange={(e) => e.target.value && setDate(e.target.value)}
+                className="field flex-1 focus:border-money-invest"
+              />
+            </label>
+            {parsedRate > 0 && (
+              <p className="text-[12px] text-ink-faint mt-1.5">
+                Rende proporcional aos dias: {daysInMonth(date.slice(0, 7)) - Number(date.slice(8, 10)) + 1} de{' '}
+                {daysInMonth(date.slice(0, 7))} dias neste mês, e o mês cheio a partir do próximo.
+              </p>
+            )}
+
             {goals.length > 0 && (
               <select
                 value={goalId}
@@ -331,6 +365,7 @@ export function InvestmentsView({
                 <InvestmentRow
                   key={i.id}
                   item={i}
+                  month={activeMonth}
                   goalName={i.goalId ? goalNames.get(i.goalId) : undefined}
                   actions={actions}
                   onEdit={startEdit}

@@ -17,6 +17,9 @@ export interface YieldEntry {
   auto?: boolean
   fromMonth?: MonthKey
   rate?: number
+  /* Days of fromMonth the money was invested, when it was less than all of them */
+  days?: number
+  monthDays?: number
 }
 
 /* Money taken back out of an investment. It returns to the balance of the month it happened in. */

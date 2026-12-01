@@ -54,8 +54,8 @@ export function DashboardView({
   /* Principal + rendimentos − resgates. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
-    () => investments.reduce((s, i) => s + nextYield(i), 0),
-    [investments],
+    () => investments.reduce((s, i) => s + nextYield(i, data.settings.activeMonth), 0),
+    [investments, data.settings.activeMonth],
   )
   const legend = useMemo(() => categoryBreakdown(expenses), [expenses])
 

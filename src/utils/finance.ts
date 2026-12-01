@@ -1,6 +1,6 @@
 import { categoryForType } from './categories'
 import { getTransactionMonth, monthWindow, nextMonthKey, prevMonthKey, shiftMonthKey } from './months'
-import { nextYield } from './investments'
+import { monthYield } from './investments'
 import { getTotalValue, sumAmount, sumTotalValue, valueAt } from './totals'
 import type {
   AppData,
@@ -171,7 +171,7 @@ export const monthlyYieldChanges = (data: AppData, month: MonthKey, now: Date = 
     if (t.kind !== 'investment' || getTransactionMonth(t) > month) continue
     const id = `auto-${month}`
     if (t.yields?.some((y) => y.id === id)) continue
-    const amount = nextYield(t)
+    const { amount, days, monthDays } = monthYield(t, month)
     if (amount <= 0) continue
     const entry: YieldEntry = {
       id,
@@ -181,6 +181,7 @@ export const monthlyYieldChanges = (data: AppData, month: MonthKey, now: Date = 
       auto: true,
       fromMonth: month,
       rate: t.rate,
+      ...(days < monthDays ? { days, monthDays } : {}),
     }
     changes.push({ op: 'putTransaction', value: { ...t, yields: [...(t.yields ?? []), entry] } })
   }

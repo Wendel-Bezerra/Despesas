@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { MoneyInput } from './MoneyInput'
 import type { Actions } from '../data/actions'
 import { formatCurrency, formatCurrencyShort, formatDateShort, formatRate } from '../utils/format'
-import { investmentColor, nextYield } from '../utils/investments'
+import { investmentColor, monthYield } from '../utils/investments'
 import { parseMoney } from '../utils/money'
-import { formatMonthShort, getTransactionMonth } from '../utils/months'
+import { formatMonthShort, getTransactionMonth, type MonthKey } from '../utils/months'
 import { getTotalValue, getWithdrawnTotal, getYieldTotal } from '../utils/totals'
 import type { Transaction } from '../types'
 
@@ -12,6 +12,8 @@ type Mode = 'yield' | 'withdraw' | null
 
 interface Props {
   item: Transaction
+  /* The open month — its turn is the next one to pay */
+  month: MonthKey
   goalName?: string
   actions: Actions
   onEdit: (t: Transaction) => void
@@ -21,7 +23,7 @@ const pill =
   'press rounded-full px-3 py-1.5 text-[12px] font-semibold border transition-colors duration-150'
 
 /* One position of the carteira: value now, quick "rendimento" / "resgate", and its history. */
-export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
+export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Props) {
   const [mode, setMode] = useState<Mode>(null)
   const [value, setValue] = useState('')
   const [showHistory, setShowHistory] = useState(false)
@@ -29,7 +31,8 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
   const yields = getYieldTotal(i)
   const withdrawn = getWithdrawnTotal(i)
   const current = getTotalValue(i)
-  const monthly = nextYield(i)
+  const next = monthYield(i, month)
+  const monthly = next.amount
   const parsed = parseMoney(value)
   const valid = parsed > 0 && (mode !== 'withdraw' || parsed <= current + 0.001)
 
@@ -79,7 +82,11 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
           {monthly > 0 && (
             <div
               className="text-xs text-money-in font-semibold"
-              title="Entra sozinho quando o mês for fechado, sobre o valor atual"
+              title={
+                next.days < next.monthDays
+                  ? `Proporcional: ${next.days} de ${next.monthDays} dias aplicados neste mês`
+                  : 'Entra sozinho quando o mês for fechado, sobre o valor atual'
+              }
             >
               +{formatCurrency(monthly)} na virada
             </div>
@@ -190,7 +197,9 @@ export function InvestmentRow({ item: i, goalName, actions, onEdit }: Props) {
                 {h.kind === 'withdraw'
                   ? 'Resgate'
                   : h.auto && h.fromMonth
-                    ? `Rendimento de ${formatMonthShort(h.fromMonth)}${h.rate ? ` (${formatRate(h.rate)})` : ''}`
+                    ? `Rendimento de ${formatMonthShort(h.fromMonth)}${h.rate ? ` (${formatRate(h.rate)}` : ''}${
+                        h.rate && h.days && h.monthDays ? ` · ${h.days} de ${h.monthDays} dias)` : h.rate ? ')' : ''
+                      }`
                     : 'Rendimento'}
                 {h.createdAt ? ` · ${formatDateShort(h.createdAt)}` : ''}
               </span>
