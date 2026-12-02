@@ -1,5 +1,12 @@
 import { categoryForType } from './categories'
-import { getTransactionMonth, monthWindow, nextMonthKey, prevMonthKey, shiftMonthKey } from './months'
+import {
+  getTransactionMonth,
+  monthWindow,
+  nextMonthKey,
+  prevMonthKey,
+  shiftMonthKey,
+  toDateInput,
+} from './months'
 import { effectiveRate, isCdiLinked, monthYield } from './investments'
 import { getTotalValue, sumAmount, sumTotalValue, valueAt } from './totals'
 import type {
@@ -239,10 +246,7 @@ export const budgetLines = (expenses: Transaction[], budgets: Record<string, num
 }
 
 /* 'YYYY-MM-DD' in local time. */
-export const todayISO = (now: Date = new Date()): string => {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+export const todayISO = (now: Date = new Date()): string => toDateInput(now)
 
 export type BillStatus = 'paid' | 'overdue' | 'today' | 'soon' | 'later'
 

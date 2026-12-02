@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Actions } from '../../data/actions'
-import {
-  buildExpense,
-  lastMethod,
-  rememberMethod,
-  toDateInput,
-  toISO,
-  useSmartFill,
-} from '../../components/QuickAdd'
+import { useSmartFill } from '../../components/ExpenseFields'
 import { faturaMonth } from '../../utils/cards'
 import { categoryForType, categoryLabel } from '../../utils/categories'
 import { formatMoneyInput, parseMoney } from '../../utils/money'
-import type { MonthKey } from '../../utils/months'
+import { buildExpense, lastMethod, rememberMethod } from '../../utils/expense'
+import { dateInputToISO, toDateInput, type MonthKey } from '../../utils/months'
 import { paymentOf } from '../../utils/payment'
 import { getTotalValue } from '../../utils/totals'
 import type { AppData, PaymentMethod, Transaction } from '../../types'
@@ -114,13 +108,13 @@ export function useExpenseForm({ data, expenses, budgets, activeMonth, isMonthOp
     rememberMethod(pay)
     if (editing) {
       /* Moving a purchase to another card (or another day) can move it to another fatura. */
-      const moved = payCard && (payCard.id !== editing.cardId || toISO(date) !== editing.createdAt)
+      const moved = payCard && (payCard.id !== editing.cardId || dateInputToISO(date) !== editing.createdAt)
       actions.updateTransaction({
         ...editing,
         type: label,
         description: description.trim(),
         amount: parsedAmount,
-        createdAt: toISO(date),
+        createdAt: dateInputToISO(date),
         cardId: payCard?.id,
         method: pay,
         ...(moved && !editing.installment ? { month: faturaMonth(payCard, date) } : {}),

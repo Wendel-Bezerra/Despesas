@@ -1,5 +1,5 @@
 import { MoneyInput } from '../../components/MoneyInput'
-import { CategoryChips, DescriptionField, PaymentChips } from '../../components/QuickAdd'
+import { CategoryChips, DescriptionField, PaymentChips } from '../../components/ExpenseFields'
 import { formatCurrencyShort } from '../../utils/format'
 import { ExpensePaymentFields } from './ExpensePaymentFields'
 import type { ExpenseFormState } from './useExpenseForm'

@@ -210,8 +210,8 @@ function Shell({ repo, user, data, synced, pendingWrites }: ShellProps) {
             </div>
           )}
 
-          {/* Keyed by view: the entrance replays when the tab changes, never on a data re-render. */}
-          <div key={view} className="view-enter">
+          {/* Keyed by view: each view's own stagger replays when the tab changes, never on a data re-render. */}
+          <div key={view}>
             {view === 'dashboard' && (
               <DashboardView
                 data={data}

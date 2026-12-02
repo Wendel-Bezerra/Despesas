@@ -12,13 +12,6 @@ export const formatCurrencyShort = (value: number): string =>
     maximumFractionDigits: 0,
   }).format(value)
 
-export const formatDate = (iso: string): string =>
-  new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(iso))
-
 /* '11 jul' — compact form used in lists */
 export const formatDateShort = (iso: string): string =>
   new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
@@ -31,3 +24,7 @@ export const formatPercent = (value: number): string =>
 /* 1.4 → '1,4%' */
 export const formatRate = (rate: number): string =>
   `${rate.toString().replace('.', ',')}%`
+
+/* Effective monthly rates have many decimals; two are enough to read. 0.9489 → '0,95%' */
+export const formatRate2 = (rate: number): string =>
+  `${rate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`

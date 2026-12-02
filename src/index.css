@@ -184,10 +184,6 @@
    * forwards fill would keep the element promoted and turn it into the containing block of any
    * fixed dialog inside it.
    */
-  .view-enter {
-    animation: riseIn 220ms var(--ease-out) backwards;
-  }
-
   /* Sections of a view, one after another. Capped: the 7th section on waits no longer than the 6th. */
   .stagger > * {
     animation: riseIn 260ms var(--ease-out) backwards;
@@ -341,7 +337,6 @@
   .toast {
     transform: none;
   }
-  .view-enter,
   .stagger > *,
   .stagger-rows > *,
   .donut-in {

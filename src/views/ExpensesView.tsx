@@ -62,7 +62,7 @@ export function ExpensesView({
   }, [hasForm, onFormVisible])
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 max-w-[1120px] items-start animate-fade-up">
+    <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 max-w-[1120px] items-start stagger">
       <div className="flex flex-col gap-4">
         {showForm ? (
           <ExpenseForm form={form} />

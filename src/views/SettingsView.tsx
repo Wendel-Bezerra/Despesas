@@ -10,7 +10,7 @@ import type { SettingsProps } from './settings/shared'
 
 export function SettingsView(props: SettingsProps) {
   return (
-    <div className="max-w-[640px] flex flex-col gap-4 animate-fade-up">
+    <div className="max-w-[640px] flex flex-col gap-4 stagger">
       <IncomeSection {...props} />
       <RecurringSection {...props} />
       <ReminderSection data={props.data} />

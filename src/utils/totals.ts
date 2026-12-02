@@ -10,9 +10,6 @@ export const getWithdrawnTotal = (t: Transaction): number =>
 export const getTotalValue = (t: Transaction): number =>
   t.amount + getYieldTotal(t) - getWithdrawnTotal(t)
 
-export const sumYields = (items: Transaction[]): number =>
-  items.reduce((s, t) => s + getYieldTotal(t), 0)
-
 export const sumTotalValue = (items: Transaction[]): number =>
   items.reduce((s, t) => s + getTotalValue(t), 0)
 

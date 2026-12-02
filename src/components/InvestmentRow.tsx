@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MoneyInput } from './MoneyInput'
 import type { Actions } from '../data/actions'
-import { formatCurrency, formatCurrencyShort, formatDateShort, formatRate } from '../utils/format'
+import { formatCurrency, formatCurrencyShort, formatDateShort, formatRate, formatRate2 } from '../utils/format'
 import { investmentColor, isCdiLinked, monthYield, needsCdi } from '../utils/investments'
 import { parseMoney } from '../utils/money'
 import { formatMonthShort, getTransactionMonth, type MonthKey } from '../utils/months'
@@ -20,10 +20,6 @@ interface Props {
   actions: Actions
   onEdit: (t: Transaction) => void
 }
-
-/* Effective monthly rates have many decimals; two are enough to read. */
-const rate2 = (rate: number): string =>
-  `${rate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 
 const pill =
   'press rounded-full px-3 py-1.5 text-[12px] font-semibold border transition-colors duration-150'
@@ -215,7 +211,7 @@ export function InvestmentRow({ item: i, month, cdiAnnual, goalName, actions, on
                     ? `Rendimento de ${formatMonthShort(h.fromMonth)}${
                         h.rate
                           ? h.cdiPercent
-                            ? ` (${formatRate(h.cdiPercent)} do CDI · ${rate2(h.rate)}`
+                            ? ` (${formatRate(h.cdiPercent)} do CDI · ${formatRate2(h.rate)}`
                             : ` (${formatRate(h.rate)}`
                           : ''
                       }${
