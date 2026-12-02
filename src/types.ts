@@ -17,6 +17,8 @@ export interface YieldEntry {
   auto?: boolean
   fromMonth?: MonthKey
   rate?: number
+  /* Set when that rate came from a % of the CDI (e.g. 102) */
+  cdiPercent?: number
   /* Days of fromMonth the money was invested, when it was less than all of them */
   days?: number
   monthDays?: number
@@ -55,6 +57,8 @@ export interface Transaction {
   yields?: YieldEntry[]
   /* Investments only — expected return in % per month */
   rate?: number
+  /* Investments only — return as a % of the CDI (e.g. 102). Takes the place of `rate`. */
+  cdiPercent?: number
   /* Investments only — money taken back out */
   withdrawals?: Withdrawal[]
   /* Investments only — the goal this money is saved for */
@@ -138,6 +142,8 @@ export interface Settings {
   /* Built-in category keys the user doesn't use — hidden from the pickers */
   hiddenCategories?: string[]
   cards?: CreditCard[]
+  /* CDI in % per year, typed by the user. Needed by investments that pay a % of the CDI. */
+  cdiAnnual?: number
 }
 
 export interface AppData {

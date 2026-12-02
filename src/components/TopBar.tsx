@@ -119,13 +119,14 @@ export function TopBar({
         <button
           type="button"
           onClick={onNewExpense}
-          className="press ml-auto lg:ml-0 bg-night hover:bg-night-hover text-white rounded-[11px]
-                     px-4 sm:px-[18px] py-[10px] sm:py-[11px] text-[13px] sm:text-[13.5px]
-                     font-semibold flex items-center gap-[7px] whitespace-nowrap"
+          title="Nova despesa (atalho: N)"
+          /* Desktop only: on phones the floating "+" is the one way in. */
+          className="press hidden lg:flex bg-night hover:bg-night-hover text-white rounded-[11px]
+                     px-[18px] py-[11px] text-[13.5px]
+                     font-semibold items-center gap-[7px] whitespace-nowrap"
         >
           <span className="text-base leading-none">＋</span>
-          <span className="hidden sm:inline">Nova despesa</span>
-          <span className="sm:hidden">Despesa</span>
+          Nova despesa
         </button>
       </div>
     </header>

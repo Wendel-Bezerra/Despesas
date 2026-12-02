@@ -48,3 +48,13 @@ export const monthWindow = (key: MonthKey, count: number): MonthKey[] =>
 export const getTransactionMonth = (
   tx: { month?: string; createdAt: string },
 ): MonthKey => tx.month ?? monthKey(new Date(tx.createdAt))
+
+/* 'YYYY-MM-DD' in local time — `toISOString` would shift the day in UTC-3. */
+export const toDateInput = (d: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/* Noon avoids the date drifting a day when the ISO string is read back. */
+export const dateInputToISO = (dateInput: string): string =>
+  new Date(`${dateInput}T12:00:00`).toISOString()

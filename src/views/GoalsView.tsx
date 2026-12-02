@@ -33,7 +33,7 @@ export function GoalsView({ data, actions }: Props) {
   const [editing, setEditing] = useState<Goal | null>(null)
 
   return (
-    <div className="flex flex-col gap-4 max-w-[1120px] animate-fade-up">
+    <div className="flex flex-col gap-4 max-w-[1120px] stagger">
       {emergency ? (
         <GoalCard p={emergency} actions={actions} highlight onEdit={setEditing} avg={avg} />
       ) : (
@@ -50,7 +50,7 @@ export function GoalsView({ data, actions }: Props) {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-rows">
               {custom.map((p) => (
                 <GoalCard key={p.goal.id} p={p} actions={actions} onEdit={setEditing} />
               ))}
@@ -187,7 +187,7 @@ function GoalCard({
 
       <div className="h-2.5 bg-track rounded-md overflow-hidden mt-2.5">
         <div
-          className="h-full w-full rounded-md origin-left transition-transform duration-500"
+          className="bar-grow h-full w-full rounded-md origin-left transition-transform duration-300"
           style={{
             transform: `scaleX(${ratio})`,
             background: color,

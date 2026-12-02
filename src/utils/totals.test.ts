@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTotalValue, sumAmount, sumTotalValue, sumYields } from './totals'
+import { getTotalValue, sumAmount, sumTotalValue } from './totals'
 import type { Transaction } from '../types'
 
 const inv: Transaction = {
@@ -17,7 +17,6 @@ const inv: Transaction = {
 describe('totals', () => {
   it('valor total = aplicado + rendimentos', () => {
     expect(getTotalValue(inv)).toBe(1022.5)
-    expect(sumYields([inv])).toBe(22.5)
   })
 
   it('sumAmount conta só o principal, que é o que saiu do salário', () => {

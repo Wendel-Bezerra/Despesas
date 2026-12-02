@@ -7,6 +7,8 @@
   :root {
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    /* iOS-like sheet curve: fast start, long settle. */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     color-scheme: light;
     --canvas: 244 244 241;
     --panel: 251 251 249;
@@ -175,6 +177,140 @@
   .swap-in {
     animation: swapIn 200ms var(--ease-out);
   }
+
+  /*
+   * Entrances. All of these are CSS animations, so they run once when the element is inserted and
+   * never again on a data re-render. Fill is 'backwards' (hidden during the delay only): a
+   * forwards fill would keep the element promoted and turn it into the containing block of any
+   * fixed dialog inside it.
+   */
+  /* Sections of a view, one after another. Capped: the 7th section on waits no longer than the 6th. */
+  .stagger > * {
+    animation: riseIn 260ms var(--ease-out) backwards;
+  }
+  .stagger > :nth-child(2) { animation-delay: 40ms; }
+  .stagger > :nth-child(3) { animation-delay: 80ms; }
+  .stagger > :nth-child(4) { animation-delay: 120ms; }
+  .stagger > :nth-child(5) { animation-delay: 160ms; }
+  .stagger > :nth-child(n + 6) { animation-delay: 200ms; }
+
+  /* List rows: tighter steps, and everything past the 8th arrives together so long lists stay quick.
+     A row added later is a new element, so it gets the same entrance. */
+  .stagger-rows > * {
+    animation: riseIn 220ms var(--ease-out) backwards;
+  }
+  .stagger-rows > :nth-child(2) { animation-delay: 25ms; }
+  .stagger-rows > :nth-child(3) { animation-delay: 50ms; }
+  .stagger-rows > :nth-child(4) { animation-delay: 75ms; }
+  .stagger-rows > :nth-child(5) { animation-delay: 100ms; }
+  .stagger-rows > :nth-child(6) { animation-delay: 125ms; }
+  .stagger-rows > :nth-child(7) { animation-delay: 150ms; }
+  .stagger-rows > :nth-child(n + 8) { animation-delay: 175ms; }
+
+  /* Progress fills grow from their origin on first show; later changes use the element's own
+     transition. Only a 'from' keyframe, so the bar lands on whatever value it has. */
+  .bar-grow {
+    transform-origin: left;
+    animation: growX 300ms var(--ease-out) 120ms backwards;
+  }
+  .bar-rise {
+    transform-origin: bottom;
+    animation: growY 300ms var(--ease-out) 120ms backwards;
+  }
+  .donut-in {
+    animation: donutIn 300ms var(--ease-out) 80ms backwards;
+  }
+
+  /*
+   * Modal surfaces (quick entry, import). Transitions, not keyframes: closing mid-entrance
+   * retargets from where the panel is. Sheet from the bottom on phones, centred pop from sm up.
+   * The exit is shorter than the entrance.
+   */
+  .sheet-backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+  .sheet-backdrop[data-shown='true'] {
+    opacity: 1;
+    transition-duration: 220ms;
+  }
+  .sheet-panel {
+    transform: translateY(100%);
+    transition: transform 180ms var(--ease-out);
+  }
+  .sheet-panel[data-shown='true'] {
+    transform: none;
+    transition: transform 300ms var(--ease-drawer);
+  }
+  @media (min-width: 640px) {
+    .sheet-panel {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+      transition:
+        transform 180ms var(--ease-out),
+        opacity 180ms var(--ease-out);
+    }
+    .sheet-panel[data-shown='true'] {
+      opacity: 1;
+      transition:
+        transform 220ms var(--ease-out),
+        opacity 220ms var(--ease-out);
+    }
+  }
+
+  /* Floating "+": shrinks away while the sheet is open, the icon turning as it goes. */
+  .fab {
+    transition:
+      transform 220ms var(--ease-out),
+      opacity 180ms ease,
+      background-color 150ms ease;
+  }
+  .fab > span {
+    display: block;
+    transition: transform 220ms var(--ease-out);
+  }
+  .fab[data-hidden='true'] {
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+  }
+  .fab[data-hidden='true'] > span {
+    transform: rotate(90deg);
+  }
+  .fab:active {
+    transform: scale(0.94);
+  }
+
+  /* Bottom tab bar: one pill that slides to the active tab instead of each tab repainting. */
+  .nav-indicator {
+    transition: transform 220ms var(--ease-out);
+  }
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes growY {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes donutIn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.96);
+  }
 }
 
 @keyframes swapIn {
@@ -200,5 +336,32 @@
   }
   .toast {
     transform: none;
+  }
+  .stagger > *,
+  .stagger-rows > *,
+  .donut-in {
+    animation-name: fadeOnly;
+    animation-delay: 0ms;
+  }
+  .bar-grow,
+  .bar-rise {
+    animation: none;
+  }
+  .sheet-panel,
+  .sheet-panel[data-shown='true'] {
+    opacity: 0;
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+  .sheet-panel[data-shown='true'] {
+    opacity: 1;
+  }
+  .fab[data-hidden='true'],
+  .fab[data-hidden='true'] > span,
+  .fab:active {
+    transform: none;
+  }
+  .nav-indicator {
+    transition: none;
   }
 }

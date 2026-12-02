@@ -21,9 +21,6 @@ export interface Fatura {
   paid: boolean
 }
 
-export const cardById = (data: AppData, id?: string): CreditCard | undefined =>
-  id ? (data.settings.cards ?? []).find((c) => c.id === id) : undefined
-
 /* Each card's fatura due in `month` — only cards with something on it. */
 export const faturasFor = (data: AppData, month: MonthKey): Fatura[] => {
   const paid = new Set(monthRecord(data, month).cardsPaid ?? [])

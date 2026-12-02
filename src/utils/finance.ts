@@ -1,6 +1,13 @@
 import { categoryForType } from './categories'
-import { getTransactionMonth, monthWindow, nextMonthKey, prevMonthKey, shiftMonthKey } from './months'
-import { monthYield } from './investments'
+import {
+  getTransactionMonth,
+  monthWindow,
+  nextMonthKey,
+  prevMonthKey,
+  shiftMonthKey,
+  toDateInput,
+} from './months'
+import { effectiveRate, isCdiLinked, monthYield } from './investments'
 import { getTotalValue, sumAmount, sumTotalValue, valueAt } from './totals'
 import type {
   AppData,
@@ -160,18 +167,20 @@ export const launchRecurring = (
 
 /* Freezes the salary of the open month, opens the next one and launches the fixed expenses there. */
 /*
-  Turn of the month: every investment that existed during `month` and has a monthly rate earns it
+  Turn of the month: every investment that existed during `month` and has a monthly rate (fixed, or
+  a % of the CDI in settings) earns it
   on its value at that moment. Money applied on the last day still earns the full month — the user
   asked for it that way. The entry id is fixed per month, so closing twice can't pay twice.
 */
 export const monthlyYieldChanges = (data: AppData, month: MonthKey, now: Date = new Date()): Change[] => {
+  const cdiAnnual = data.settings.cdiAnnual
   const credited = nextMonthKey(month)
   const changes: Change[] = []
   for (const t of data.transactions) {
     if (t.kind !== 'investment' || getTransactionMonth(t) > month) continue
     const id = `auto-${month}`
     if (t.yields?.some((y) => y.id === id)) continue
-    const { amount, days, monthDays } = monthYield(t, month)
+    const { amount, days, monthDays } = monthYield(t, month, cdiAnnual)
     if (amount <= 0) continue
     const entry: YieldEntry = {
       id,
@@ -180,7 +189,9 @@ export const monthlyYieldChanges = (data: AppData, month: MonthKey, now: Date = 
       month: credited,
       auto: true,
       fromMonth: month,
-      rate: t.rate,
+      /* The monthly rate actually used — a later CDI change must not rewrite history. */
+      rate: isCdiLinked(t) ? Math.round(effectiveRate(t, cdiAnnual) * 1e4) / 1e4 : t.rate,
+      ...(isCdiLinked(t) ? { cdiPercent: t.cdiPercent } : {}),
       ...(days < monthDays ? { days, monthDays } : {}),
     }
     changes.push({ op: 'putTransaction', value: { ...t, yields: [...(t.yields ?? []), entry] } })
@@ -235,10 +246,7 @@ export const budgetLines = (expenses: Transaction[], budgets: Record<string, num
 }
 
 /* 'YYYY-MM-DD' in local time. */
-export const todayISO = (now: Date = new Date()): string => {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+export const todayISO = (now: Date = new Date()): string => toDateInput(now)
 
 export type BillStatus = 'paid' | 'overdue' | 'today' | 'soon' | 'later'
 

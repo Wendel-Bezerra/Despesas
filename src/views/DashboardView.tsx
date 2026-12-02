@@ -3,6 +3,7 @@ import { Donut } from '../components/Donut'
 import { StatCard } from '../components/StatCard'
 import { EmptyState } from '../components/EmptyState'
 import { BudgetCard } from '../components/BudgetCard'
+import { CompareCard } from '../components/CompareCard'
 import { PaidToggle } from './ExpensesView'
 import type { Actions } from '../data/actions'
 import { categoryBreakdown } from '../utils/breakdown'
@@ -14,7 +15,8 @@ import {
   todayISO,
   type MonthSummary,
 } from '../utils/finance'
-import { categoryForType } from '../utils/categories'
+import { categoryForType, softOf } from '../utils/categories'
+import { budgetAlerts, compareMonths } from '../utils/compare'
 import { nextYield } from '../utils/investments'
 import { faturasFor } from '../utils/cards'
 import { formatMonthLabel, type MonthKey } from '../utils/months'
@@ -30,6 +32,14 @@ interface Props {
   actions: Actions
   onNavigate: (view: View) => void
 }
+
+/* 'Lazer, Saúde e Outros'. Past three names the line wraps too much on a phone. */
+const listNames = (names: string[]) =>
+  names.length > 3
+    ? `${names.length} categorias`
+    : names.length > 1
+      ? `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
+      : names[0]
 
 export function DashboardView({
   data,
@@ -54,8 +64,8 @@ export function DashboardView({
   /* Principal + rendimentos − resgates. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
-    () => investments.reduce((s, i) => s + nextYield(i, data.settings.activeMonth), 0),
-    [investments, data.settings.activeMonth],
+    () => investments.reduce((s, i) => s + nextYield(i, data.settings.activeMonth, data.settings.cdiAnnual), 0),
+    [investments, data.settings.activeMonth, data.settings.cdiAnnual],
   )
   const legend = useMemo(() => categoryBreakdown(expenses), [expenses])
 
@@ -65,6 +75,27 @@ export function DashboardView({
   )
 
   const budget = useMemo(() => budgetLines(expenses, budgets), [expenses, budgets])
+  /* A closed month can't be fixed anymore, so the warning only shows while it is still open. */
+  const alerts = useMemo(
+    () => (isMonthOpen ? budgetAlerts(budget).filter((a) => a.level !== 'ok') : []),
+    [budget, isMonthOpen],
+  )
+  const overNames = alerts.filter((a) => a.level === 'over').map((a) => a.label)
+  const warnNames = alerts.filter((a) => a.level === 'warn').map((a) => a.label)
+  const alertColor = overNames.length > 0 ? 'rgb(var(--out))' : 'rgb(var(--warn))'
+  const alertText = [
+    overNames.length > 0
+      ? `${listNames(overNames)} ${overNames.length === 1 ? 'estourou' : 'estouraram'} o orçamento`
+      : '',
+    warnNames.length > 0
+      ? `${listNames(warnNames)} ${warnNames.length === 1 ? 'está' : 'estão'} quase no limite`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const comparison = useMemo(() => compareMonths(data, selectedMonth), [data, selectedMonth])
+
   const expenseShare = income > 0 ? (totalExpenses / income) * 100 : 0
 
   const today = todayISO()
@@ -88,11 +119,23 @@ export function DashboardView({
   const positive = balance >= 0
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] animate-fade-up">
+    <div className="flex flex-col gap-4 sm:gap-[22px] max-w-[1120px] stagger">
+      {alerts.length > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl px-4 py-3 text-[13px] font-medium leading-snug"
+          style={{ background: softOf(alertColor), color: alertColor }}
+        >
+          <span aria-hidden="true">⚠</span>
+          <span className="min-w-0">{alertText}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           label="Saldo livre"
           value={formatCurrencyShort(balance)}
+          amount={balance}
           /* Spells out the math: renda − gastos − investido = o que sobrou. */
           sub={`${formatCurrencyShort(income + withdrawn)} − ${formatCurrencyShort(totalExpenses)} gastos − ${formatCurrencyShort(investedThisMonth)} investido`}
           valueColor={positive ? 'rgb(var(--in))' : 'rgb(var(--out))'}
@@ -110,6 +153,7 @@ export function DashboardView({
         <StatCard
           label="Renda"
           value={formatCurrencyShort(income)}
+          amount={income}
           sub={
             income === 0
               ? 'defina em Ajustes'
@@ -126,6 +170,7 @@ export function DashboardView({
         <StatCard
           label="Despesas"
           value={formatCurrencyShort(totalExpenses)}
+          amount={totalExpenses}
           sub={`${expenses.length} ${expenses.length === 1 ? 'lançamento' : 'lançamentos'}`}
           valueColor='rgb(var(--out))'
           tag={income > 0 ? `${formatPercent(expenseShare)} da renda` : undefined}
@@ -135,6 +180,7 @@ export function DashboardView({
         <StatCard
           label="Saldo investido"
           value={formatCurrencyShort(totalInvested)}
+          amount={totalInvested}
           sub={
             projected > 0
               ? `rende ${formatCurrencyShort(projected)}/mês`
@@ -149,6 +195,8 @@ export function DashboardView({
       </div>
 
       {budget.length > 0 && <BudgetCard lines={budget} />}
+
+      {comparison.hasPrevious && <CompareCard comparison={comparison} />}
 
       {(hasBills || goals.length > 0) && (
         <div
@@ -241,7 +289,7 @@ export function DashboardView({
                     </div>
                     <div className="h-2 bg-track rounded-md overflow-hidden">
                       <div
-                        className="h-full w-full rounded-md origin-left transition-transform duration-500"
+                        className="bar-grow h-full w-full rounded-md origin-left transition-transform duration-300"
                         style={{
                           transform: `scaleX(${p.ratio})`,
                           background: p.done ? 'rgb(var(--in))' : 'rgb(var(--invest))',
@@ -313,7 +361,7 @@ export function DashboardView({
           {recent.length === 0 ? (
             <EmptyState title="Nada por aqui ainda" subtitle="Suas últimas despesas aparecem aqui." />
           ) : (
-            <div className="flex flex-col">
+            <div className="flex flex-col stagger-rows">
               {recent.map((t) => {
                 const cat = categoryForType(t.type)
                 return (

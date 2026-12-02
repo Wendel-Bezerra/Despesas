@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { CountUp } from '../components/CountUp'
 import { EmptyState } from '../components/EmptyState'
 import { ExportButton } from '../components/ExportButton'
 import { categoryBreakdown } from '../utils/breakdown'
@@ -16,6 +17,11 @@ interface Props {
   allExpenses: Transaction[]
   selectedMonth: MonthKey
 }
+
+/* Stat values count up on first show and when the month changes. */
+const Money = ({ value }: { value: number }) => (
+  <CountUp value={value} text={formatCurrencyShort(value)} format={formatCurrencyShort} />
+)
 
 export function ReportsView({ data, summary, selectedMonth }: Props) {
   const {
@@ -46,13 +52,13 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
     rated.length > 0 ? rated.reduce((s, m) => s + (m.savingsRate ?? 0), 0) / rated.length : null
 
   return (
-    <div className="flex flex-col gap-4 max-w-[1120px] animate-fade-up">
+    <div className="flex flex-col gap-4 max-w-[1120px] stagger">
       {/* Renda − gastos − investido = sobrou. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-money-in-soft border border-money-in-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-money-in font-medium">Entrou</div>
           <div className="stat-value text-[26px] text-money-in mt-2.5">
-            {formatCurrencyShort(income + withdrawn)}
+            <Money value={income + withdrawn} />
           </div>
           <div className="text-xs text-money-in/70 mt-[5px]">
             {[
@@ -67,14 +73,14 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
         <div className="bg-money-out-soft border border-money-out-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-money-out font-medium">Saiu</div>
           <div className="stat-value text-[26px] text-money-out mt-2.5">
-            {formatCurrencyShort(totalExpenses)}
+            <Money value={totalExpenses} />
           </div>
           <div className="text-xs text-money-out/70 mt-[5px]">gastos do mês</div>
         </div>
         <div className="bg-money-invest-soft border border-money-invest-line rounded-2xl px-[21px] py-5">
           <div className="text-[12.5px] text-money-invest font-medium">Investido</div>
           <div className="stat-value text-[26px] text-money-invest mt-2.5">
-            {formatCurrencyShort(investedThisMonth)}
+            <Money value={investedThisMonth} />
           </div>
           <div className="text-xs text-money-invest/70 mt-[5px]">
             saldo acumulado {formatCurrencyShort(investedToDate)}
@@ -100,7 +106,7 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
             className="stat-value text-[26px] mt-2.5"
             style={{ color: balance >= 0 ? 'rgb(var(--in))' : 'rgb(var(--out))' }}
           >
-            {formatCurrencyShort(balance)}
+            <Money value={balance} />
           </div>
           <div className="text-xs text-ink-faint mt-[5px]">depois de gastos e aportes</div>
         </div>
@@ -144,7 +150,7 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
                   </div>
                   <div className="h-3 bg-track rounded-md overflow-hidden">
                     <div
-                      className="h-full rounded-md transition-[width] duration-500 ease-out"
+                      className="bar-grow h-full rounded-md"
                       style={{ width: `${c.barPct}%`, background: c.color }}
                     />
                   </div>
@@ -162,15 +168,18 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
             <span className="text-[12.5px] text-ink-faint">quanto saiu no Pix, no cartão…</span>
           </div>
           {/* One stacked bar shows the split at a glance; the list gives the numbers. */}
-          <div className="flex h-3 rounded-md overflow-hidden bg-track gap-[2px]">
-            {methods.map((m) => (
-              <div
-                key={m.key}
-                title={`${m.label} ${formatPercent(m.pct)}`}
-                className="h-full transition-[width] duration-500 ease-out"
-                style={{ width: `${m.pct}%`, background: m.color }}
-              />
-            ))}
+          <div className="h-3 rounded-md overflow-hidden bg-track">
+            {/* The whole split grows as one bar; growing each slice alone would open gaps. */}
+            <div className="bar-grow flex h-full gap-[2px]">
+              {methods.map((m) => (
+                <div
+                  key={m.key}
+                  title={`${m.label} ${formatPercent(m.pct)}`}
+                  className="h-full"
+                  style={{ width: `${m.pct}%`, background: m.color }}
+                />
+              ))}
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-3 mt-4">
             {methods.map((m) => (
@@ -243,7 +252,7 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
                     </span>
                     <div className="w-full max-w-[64px] flex items-end gap-[3px] h-full">
                       <div
-                        className="flex-1 rounded-t-md rounded-b-[2px] transition-[height] duration-500 ease-out"
+                        className="bar-rise flex-1 rounded-t-md rounded-b-[2px]"
                         title={`Renda ${formatCurrencyShort(m.income)}`}
                         style={{
                           height: `${h(m.income)}%`,
@@ -251,7 +260,7 @@ export function ReportsView({ data, summary, selectedMonth }: Props) {
                         }}
                       />
                       <div
-                        className="flex-1 rounded-t-md rounded-b-[2px] transition-[height] duration-500 ease-out"
+                        className="bar-rise flex-1 rounded-t-md rounded-b-[2px]"
                         title={`Gastos ${formatCurrencyShort(m.expenses)}`}
                         style={{
                           height: `${h(m.expenses)}%`,

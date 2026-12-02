@@ -13,8 +13,9 @@ interface Props {
 export function Donut({ slices, size, inset, caption, value, valueColor }: Props) {
   return (
     <div className="relative flex-none" style={{ width: size, height: size }}>
+      {/* Only the ring turns in; the label in the hole stays put and readable. */}
       <div
-        className="w-full h-full rounded-full transition-[background] duration-300"
+        className="donut-in w-full h-full rounded-full"
         style={{ background: conicGradient(slices) }}
       />
       <div
