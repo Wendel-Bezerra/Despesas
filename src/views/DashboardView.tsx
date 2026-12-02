@@ -15,7 +15,7 @@ import {
   type MonthSummary,
 } from '../utils/finance'
 import { categoryForType } from '../utils/categories'
-import { monthlyReturn } from '../utils/investments'
+import { nextYield } from '../utils/investments'
 import { faturasFor } from '../utils/cards'
 import { formatMonthLabel, type MonthKey } from '../utils/months'
 import { sumTotalValue, getTotalValue } from '../utils/totals'
@@ -54,8 +54,8 @@ export function DashboardView({
   /* Principal + rendimentos − resgates. */
   const totalInvested = useMemo(() => sumTotalValue(investments), [investments])
   const projected = useMemo(
-    () => investments.reduce((s, i) => s + monthlyReturn(i.amount, i.rate), 0),
-    [investments],
+    () => investments.reduce((s, i) => s + nextYield(i, data.settings.activeMonth), 0),
+    [investments, data.settings.activeMonth],
   )
   const legend = useMemo(() => categoryBreakdown(expenses), [expenses])
 

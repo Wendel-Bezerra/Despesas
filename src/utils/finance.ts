@@ -1,6 +1,7 @@
 import { categoryForType } from './categories'
 import { getTransactionMonth, monthWindow, nextMonthKey, prevMonthKey, shiftMonthKey } from './months'
-import { getTotalValue, sumAmount, sumTotalValue } from './totals'
+import { monthYield } from './investments'
+import { getTotalValue, sumAmount, sumTotalValue, valueAt } from './totals'
 import type {
   AppData,
   Change,
@@ -9,6 +10,7 @@ import type {
   MonthRecord,
   RecurringExpense,
   Transaction,
+  YieldEntry,
 } from '../types'
 
 export const monthRecord = (data: AppData, key: MonthKey): MonthRecord => data.months[key] ?? {}
@@ -67,7 +69,7 @@ export const summarizeMonth = (data: AppData, key: MonthKey): MonthSummary => {
     totalExpenses,
     investedThisMonth,
     investmentsToDate,
-    investedToDate: sumTotalValue(investmentsToDate),
+    investedToDate: investmentsToDate.reduce((s, t) => s + valueAt(t, key), 0),
     withdrawn,
     balance: income + withdrawn - totalExpenses - investedThisMonth,
     savingsRate: income > 0 ? ((income - totalExpenses) / income) * 100 : null,
@@ -157,6 +159,35 @@ export const launchRecurring = (
 }
 
 /* Freezes the salary of the open month, opens the next one and launches the fixed expenses there. */
+/*
+  Turn of the month: every investment that existed during `month` and has a monthly rate earns it
+  on its value at that moment. Money applied on the last day still earns the full month — the user
+  asked for it that way. The entry id is fixed per month, so closing twice can't pay twice.
+*/
+export const monthlyYieldChanges = (data: AppData, month: MonthKey, now: Date = new Date()): Change[] => {
+  const credited = nextMonthKey(month)
+  const changes: Change[] = []
+  for (const t of data.transactions) {
+    if (t.kind !== 'investment' || getTransactionMonth(t) > month) continue
+    const id = `auto-${month}`
+    if (t.yields?.some((y) => y.id === id)) continue
+    const { amount, days, monthDays } = monthYield(t, month)
+    if (amount <= 0) continue
+    const entry: YieldEntry = {
+      id,
+      amount,
+      createdAt: now.toISOString(),
+      month: credited,
+      auto: true,
+      fromMonth: month,
+      rate: t.rate,
+      ...(days < monthDays ? { days, monthDays } : {}),
+    }
+    changes.push({ op: 'putTransaction', value: { ...t, yields: [...(t.yields ?? []), entry] } })
+  }
+  return changes
+}
+
 export const closeMonthChanges = (data: AppData, now: Date = new Date()): Change[] => {
   const current = data.settings.activeMonth
   const next = nextMonthKey(current)
@@ -169,7 +200,11 @@ export const closeMonthChanges = (data: AppData, now: Date = new Date()): Change
     },
     { op: 'putSettings', value: { ...data.settings, activeMonth: next } },
   ]
-  return [...changes, ...launchRecurring(data, next, data.recurring)]
+  return [
+    ...changes,
+    ...monthlyYieldChanges(data, current, now),
+    ...launchRecurring(data, next, data.recurring),
+  ]
 }
 
 export interface BudgetLine {

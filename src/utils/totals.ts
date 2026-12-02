@@ -19,3 +19,10 @@ export const sumTotalValue = (items: Transaction[]): number =>
 /* Principal only — the money that actually left the salary. Yields never did. */
 export const sumAmount = (items: Transaction[]): number =>
   items.reduce((s, t) => s + t.amount, 0)
+
+/* What an investment was worth at the end of `month`: yields and withdrawals recorded after it
+   don't count yet. Old entries without a month always count. */
+export const valueAt = (t: Transaction, month: string): number =>
+  t.amount +
+  (t.yields ?? []).reduce((s, y) => (!y.month || y.month <= month ? s + y.amount : s), 0) -
+  (t.withdrawals ?? []).reduce((s, w) => (!w.month || w.month <= month ? s + w.amount : s), 0)
