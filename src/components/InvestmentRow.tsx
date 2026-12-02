@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MoneyInput } from './MoneyInput'
 import type { Actions } from '../data/actions'
 import { formatCurrency, formatCurrencyShort, formatDateShort, formatRate } from '../utils/format'
-import { investmentColor, monthYield } from '../utils/investments'
+import { investmentColor, isCdiLinked, monthYield, needsCdi } from '../utils/investments'
 import { parseMoney } from '../utils/money'
 import { formatMonthShort, getTransactionMonth, type MonthKey } from '../utils/months'
 import { getTotalValue, getWithdrawnTotal, getYieldTotal } from '../utils/totals'
@@ -14,16 +14,22 @@ interface Props {
   item: Transaction
   /* The open month — its turn is the next one to pay */
   month: MonthKey
+  /* CDI in % per year from settings — investments paying a % of the CDI need it */
+  cdiAnnual?: number
   goalName?: string
   actions: Actions
   onEdit: (t: Transaction) => void
 }
 
+/* Effective monthly rates have many decimals; two are enough to read. */
+const rate2 = (rate: number): string =>
+  `${rate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+
 const pill =
   'press rounded-full px-3 py-1.5 text-[12px] font-semibold border transition-colors duration-150'
 
 /* One position of the carteira: value now, quick "rendimento" / "resgate", and its history. */
-export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Props) {
+export function InvestmentRow({ item: i, month, cdiAnnual, goalName, actions, onEdit }: Props) {
   const [mode, setMode] = useState<Mode>(null)
   const [value, setValue] = useState('')
   const [showHistory, setShowHistory] = useState(false)
@@ -31,7 +37,9 @@ export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Pro
   const yields = getYieldTotal(i)
   const withdrawn = getWithdrawnTotal(i)
   const current = getTotalValue(i)
-  const next = monthYield(i, month)
+  const next = monthYield(i, month, cdiAnnual)
+  const cdiLinked = isCdiLinked(i)
+  const missingCdi = needsCdi(i, cdiAnnual)
   const monthly = next.amount
   const parsed = parseMoney(value)
   const valid = parsed > 0 && (mode !== 'withdraw' || parsed <= current + 0.001)
@@ -71,7 +79,11 @@ export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Pro
           <div className="text-xs text-ink-faint mt-0.5">
             {i.type}
             {` · ${formatMonthShort(getTransactionMonth(i))}`}
-            {i.rate ? ` · ${formatRate(i.rate)} ao mês` : ''}
+            {cdiLinked
+              ? ` · ${formatRate(i.cdiPercent!)} do CDI`
+              : i.rate
+                ? ` · ${formatRate(i.rate)} ao mês`
+                : ''}
             {goalName ? ` · meta ${goalName}` : ''}
           </div>
         </button>
@@ -90,6 +102,9 @@ export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Pro
             >
               +{formatCurrency(monthly)} na virada
             </div>
+          )}
+          {missingCdi && (
+            <div className="text-xs text-money-out font-semibold">Informe o CDI</div>
           )}
         </div>
         <button
@@ -197,7 +212,13 @@ export function InvestmentRow({ item: i, month, goalName, actions, onEdit }: Pro
                 {h.kind === 'withdraw'
                   ? 'Resgate'
                   : h.auto && h.fromMonth
-                    ? `Rendimento de ${formatMonthShort(h.fromMonth)}${h.rate ? ` (${formatRate(h.rate)}` : ''}${
+                    ? `Rendimento de ${formatMonthShort(h.fromMonth)}${
+                        h.rate
+                          ? h.cdiPercent
+                            ? ` (${formatRate(h.cdiPercent)} do CDI · ${rate2(h.rate)}`
+                            : ` (${formatRate(h.rate)}`
+                          : ''
+                      }${
                         h.rate && h.days && h.monthDays ? ` · ${h.days} de ${h.monthDays} dias)` : h.rate ? ')' : ''
                       }`
                     : 'Rendimento'}

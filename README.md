@@ -59,6 +59,13 @@ arquivo, e também aceita a exportação JSON antiga.
   31 dias = R$ 5,15. Dinheiro resgatado no meio do mês rende até o dia do resgate. O crédito entra
   no mês que abre, e fechar o mesmo mês de novo não paga duas vezes.
   Investimentos sem taxa (ações, cripto) seguem com "+ Rendimento" manual.
+- % do CDI: em vez da taxa fixa, o investimento pode render um percentual do CDI (ex.: 102%), como
+  CDBs e caixinhas. É um ou outro. O CDI (% ao ano) é informado por você em Investimentos — o app
+  não busca na internet; atualize quando a Selic mudar. Taxa do mês = ((1 + CDI)^(1/12) − 1) ×
+  percentual. Exemplo: CDI 12% a.a. a 100% = 0,9489% ao mês (1000 rende R$ 9,49 no mês cheio; a
+  110%, R$ 10,44). O proporcional aos dias vale igual. O rendimento creditado guarda a taxa usada,
+  então mudar o CDI depois não altera o histórico. Sem CDI informado, esses investimentos não
+  rendem e a tela avisa.
 - Fechar o mês congela o salário dele. Um aumento depois não reescreve o histórico.
 - Despesas fixas são lançadas quando o mês abre, uma única vez por mês, mesmo que você apague o
   lançamento. Com dia de vencimento, viram contas a pagar (atrasada / vence hoje / paga).
@@ -75,6 +82,27 @@ arquivo, e também aceita a exportação JSON antiga.
 - Importar extrato (CSV ou OFX): em extrato de conta, valores negativos são gastos e positivos são
   ignorados; em extrato de cartão (tudo positivo), tudo é gasto. Linhas com mesma data, valor e
   descrição de um lançamento existente vêm desmarcadas.
+- Despesa rápida: o botão "+" flutuante (ou a tecla N) abre um lançamento curto que entra sempre
+  no mês aberto, com a data de hoje. A descrição sugere o que já foi digitado antes e preenche
+  categoria, forma de pagamento e cartão do último lançamento igual — sem trocar o que você já
+  escolheu à mão. A última forma de pagamento usada fica lembrada no aparelho. Parcelas e outra
+  data continuam no formulário completo ("Mais opções").
+- Alertas de orçamento: categoria com 80% ou mais do limite fica "quase no limite"; a partir de
+  100%, "estourou". O aviso no topo do painel só aparece com o mês aberto.
+- Comparação com o mês anterior: gasto por categoria contra o mês passado, maiores diferenças
+  primeiro; compra no cartão conta no mês da fatura. Sem gastos no mês anterior, o cartão não
+  aparece.
+- Evolução do patrimônio: saldo investido no fim de cada mês, separado em aportado e rendimento.
+  Resgate sai primeiro do aportado; só o que passar dele reduz o rendimento.
+- Simulador: usa a mesma regra da virada (taxa sobre o saldo, arredondada em centavos; o aporte
+  entra depois da virada). 1000 + 1000/mês a 1%: mês 1 = 1010, mês 2 = 2030,10. Nada do simulador
+  é salvo.
+- Lembretes de contas (Ajustes): no máximo um aviso por dia, ao abrir o app ou voltar para ele,
+  quando há conta do mês aberto atrasada, vencendo hoje ou amanhã. Não há servidor: com o app
+  fechado nada é enviado. A escolha e a permissão valem só para o aparelho.
+- App instalável (PWA): funciona offline com a última versão baixada. O service worker guarda só
+  os arquivos do app e as fontes; Firestore e login nunca passam pelo cache dele. Versão nova
+  mostra "Nova versão disponível" e só recarrega quando você toca em Atualizar.
 - Tema claro/escuro: cores em variáveis CSS (`src/index.css`); a escolha fica no aparelho.
 - Taxa de poupança = (renda − despesas) ÷ renda. Dinheiro investido conta como poupado.
 - Metas: o progresso é o valor dos investimentos ligados à meta. A reserva de emergência segue a

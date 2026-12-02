@@ -56,7 +56,8 @@ export default {
         },
       },
       animation: {
-        'fade-up': 'fadeUp .2s cubic-bezier(0.23, 1, 0.32, 1) both',
+        /* 'backwards', not 'both': a forwards fill keeps the element promoted after it ends. */
+        'fade-up': 'fadeUp .2s cubic-bezier(0.23, 1, 0.32, 1) backwards',
       },
     },
   },

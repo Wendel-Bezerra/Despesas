@@ -41,6 +41,29 @@ const dayIn = (iso: string, month: MonthKey): number | null => {
   return monthKey(d) === month ? d.getDate() : null
 }
 
+/* The CDI is quoted per year; what a month pays is its 12th root. In % per month. */
+export const cdiMonthlyRate = (cdiAnnual?: number): number =>
+  cdiAnnual && cdiAnnual > 0 ? (Math.pow(1 + cdiAnnual / 100, 1 / 12) - 1) * 100 : 0
+
+export const isCdiLinked = (t: Pick<Transaction, 'cdiPercent'>): boolean =>
+  !!t.cdiPercent && t.cdiPercent > 0
+
+/*
+  Monthly rate (%) an investment earns right now: its fixed rate, or its share of the CDI.
+  CDI-linked with no CDI informed earns nothing — better than guessing a rate.
+*/
+export const effectiveRate = (
+  t: Pick<Transaction, 'rate' | 'cdiPercent'>,
+  cdiAnnual?: number,
+): number => {
+  if (isCdiLinked(t)) return (cdiMonthlyRate(cdiAnnual) * t.cdiPercent!) / 100
+  return t.rate && t.rate > 0 ? t.rate : 0
+}
+
+/* True when the investment can't earn until the user types the CDI. */
+export const needsCdi = (t: Pick<Transaction, 'cdiPercent'>, cdiAnnual?: number): boolean =>
+  isCdiLinked(t) && !(cdiAnnual && cdiAnnual > 0)
+
 export interface MonthYield {
   amount: number
   /* Days the money was invested this month, and the month's length */
@@ -56,17 +79,19 @@ export interface MonthYield {
     yields from previous turns earn too.
   - Money withdrawn during the month still earns for the days it stayed in.
   Rounded to cents, as a bank would.
+  `cdiAnnual` (settings) is only needed by investments that pay a % of the CDI.
 */
-export const monthYield = (t: Transaction, month: MonthKey): MonthYield => {
+export const monthYield = (t: Transaction, month: MonthKey, cdiAnnual?: number): MonthYield => {
   const monthDays = daysInMonth(month)
   const none = { amount: 0, days: 0, monthDays }
   const applied = getTransactionMonth(t)
-  if (t.kind !== 'investment' || !t.rate || t.rate <= 0 || applied > month) return none
+  const rate = effectiveRate(t, cdiAnnual)
+  if (t.kind !== 'investment' || rate <= 0 || applied > month) return none
 
   /* Applied this month: from the day you informed. Applied before: the whole month. */
   const start = applied === month ? (dayIn(t.createdAt, month) ?? 1) : 1
   const days = monthDays - start + 1
-  const grow = (d: number) => Math.pow(1 + t.rate! / 100, Math.max(0, d) / monthDays) - 1
+  const grow = (d: number) => Math.pow(1 + rate / 100, Math.max(0, d) / monthDays) - 1
 
   let amount = Math.max(0, valueAt(t, month)) * grow(days)
   for (const w of t.withdrawals ?? []) {
@@ -77,4 +102,5 @@ export const monthYield = (t: Transaction, month: MonthKey): MonthYield => {
   return { amount: Math.round(amount * 100) / 100, days, monthDays }
 }
 
-export const nextYield = (t: Transaction, month: MonthKey): number => monthYield(t, month).amount
+export const nextYield = (t: Transaction, month: MonthKey, cdiAnnual?: number): number =>
+  monthYield(t, month, cdiAnnual).amount

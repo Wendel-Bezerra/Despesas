@@ -9,7 +9,12 @@ export interface ToastOptions {
 interface ToastItem extends ToastOptions {
   id: number
   message: string
+  /* On its way out: still rendered so the exit transition can play */
+  leaving?: boolean
 }
+
+/* Matches the .toast transition in index.css. */
+const EXIT_MS = 220
 
 /* Module-level store: call toast() from anywhere, render <Toaster /> once. */
 let items: ToastItem[] = []
@@ -18,14 +23,23 @@ const listeners = new Set<(items: ToastItem[]) => void>()
 const emit = () => listeners.forEach((l) => l(items))
 
 export const toast = (message: string, opts: ToastOptions = {}) => {
-  /* One at a time: a new action replaces the old toast instead of stacking up. */
-  items = [{ id: nextId++, message, ...opts }]
+  /* One at a time: a new action replaces the old toast instead of stacking up.
+     The old one leaves through the same spot while the new one arrives. */
+  const leaving = items.filter((t) => !t.leaving).map((t) => t.id)
+  items = [...items, { id: nextId++, message, ...opts }]
   emit()
+  leaving.forEach(dismiss)
 }
 
 const dismiss = (id: number) => {
-  items = items.filter((t) => t.id !== id)
+  const item = items.find((t) => t.id === id)
+  if (!item || item.leaving) return
+  items = items.map((t) => (t.id === id ? { ...t, leaving: true } : t))
   emit()
+  window.setTimeout(() => {
+    items = items.filter((t) => t.id !== id)
+    emit()
+  }, EXIT_MS)
 }
 
 function ToastView({ item }: { item: ToastItem }) {
@@ -48,23 +62,24 @@ function ToastView({ item }: { item: ToastItem }) {
   }, [])
 
   useEffect(() => {
-    if (paused) return
+    if (paused || item.leaving) return
     startedAt.current = Date.now()
     timer.current = window.setTimeout(() => dismiss(item.id), remaining.current)
     return () => {
       window.clearTimeout(timer.current)
       remaining.current -= Date.now() - startedAt.current
     }
-  }, [paused, item.id])
+  }, [paused, item.id, item.leaving])
 
   return (
     <div
       role="status"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(document.hidden)}
-      data-shown={shown}
-      className="toast pointer-events-auto flex items-center gap-3 rounded-[13px] bg-night text-white
-                 pl-4 pr-2 py-2 shadow-[0_8px_30px_rgba(18,22,28,0.18)] text-[13.5px] max-w-[calc(100vw-32px)]"
+      data-shown={shown && !item.leaving}
+      /* Same grid cell for every toast: the one leaving and the one arriving overlap. */
+      className={`toast col-start-1 row-start-1 ${item.leaving ? 'pointer-events-none' : 'pointer-events-auto'} flex items-center gap-3 rounded-[13px] bg-night text-white
+                 pl-4 pr-2 py-2 shadow-[0_8px_30px_rgba(18,22,28,0.18)] text-[13.5px] max-w-[calc(100vw-32px)]`}
     >
       <span className={item.tone === 'error' ? 'text-[#ff8a80]' : ''}>{item.message}</span>
       {item.action ? (
@@ -99,7 +114,7 @@ export function Toaster() {
     <div
       aria-live="polite"
       className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] lg:bottom-6 z-50
-                 flex justify-center pointer-events-none px-4"
+                 grid justify-items-center pointer-events-none px-4"
     >
       {list.map((t) => (
         <ToastView key={t.id} item={t} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyChanges, emptyData } from '../data/changes'
 import { closeMonthChanges, monthlyYieldChanges, summarizeMonth } from './finance'
-import { monthYield, nextYield } from './investments'
+import { cdiMonthlyRate, effectiveRate, monthYield, nextYield } from './investments'
 import { getTotalValue, sumTotalValue } from './totals'
 import type { AppData, Transaction } from '../types'
 
@@ -109,5 +109,69 @@ describe('saldo investido por mês', () => {
     d = close(d)
     expect(summarizeMonth(d, '2026-11').investedToDate).toBe(1000)
     expect(summarizeMonth(d, '2026-12').investedToDate).toBe(1010)
+  })
+})
+
+describe('rendimento em % do CDI', () => {
+  const cdb = (id: string, date: string, amount: number, cdiPercent: number): Transaction => ({
+    ...aporte(id, date, amount),
+    cdiPercent,
+  })
+  const withCdi = (cdiAnnual?: number): AppData => {
+    const d = start()
+    return { ...d, settings: { ...d.settings, cdiAnnual } }
+  }
+
+  it('CDI de 12% ao ano a 100% vira 0,9489% ao mês', () => {
+    expect(cdiMonthlyRate(12)).toBeCloseTo(0.9489, 4)
+    expect(effectiveRate({ cdiPercent: 100 }, 12)).toBeCloseTo(0.9489, 4)
+    expect(nextYield(cdb('a', '2026-11-01', 1000, 100), '2026-11', 12)).toBe(9.49)
+  })
+
+  it('110% do CDI rende 10% a mais', () => {
+    expect(nextYield(cdb('a', '2026-11-01', 1000, 110), '2026-11', 12)).toBe(10.44)
+  })
+
+  it('o proporcional aos dias continua valendo', () => {
+    // 16/11: 15 de 30 dias → (1,009489^(15/30) − 1) × 1000 = 4,73
+    expect(monthYield(cdb('a', '2026-11-16', 1000, 100), '2026-11', 12)).toEqual({
+      amount: 4.73,
+      days: 15,
+      monthDays: 30,
+    })
+  })
+
+  it('sem CDI informado não rende', () => {
+    const t = cdb('a', '2026-11-01', 1000, 100)
+    expect(nextYield(t, '2026-11')).toBe(0)
+    expect(nextYield(t, '2026-11', 0)).toBe(0)
+    expect(monthlyYieldChanges(add(withCdi(), t), '2026-11', NOW)).toEqual([])
+  })
+
+  it('o % do CDI vale no lugar da taxa fixa', () => {
+    const t = { ...cdb('a', '2026-11-01', 1000, 100), rate: 5 }
+    expect(nextYield(t, '2026-11', 12)).toBe(9.49)
+  })
+
+  it('taxa fixa não depende do CDI', () => {
+    const t = aporte('a', '2026-11-01', 1000, 1)
+    expect(nextYield(t, '2026-11', 12)).toBe(10)
+    expect(nextYield(t, '2026-11')).toBe(10)
+  })
+
+  it('a virada guarda a taxa efetiva usada e o % do CDI', () => {
+    let d = add(withCdi(12), cdb('a', '2026-11-01', 1000, 110))
+    d = close(d)
+    expect(d.transactions[0].yields![0]).toMatchObject({
+      amount: 10.44,
+      auto: true,
+      fromMonth: '2026-11',
+      rate: 1.0438,
+      cdiPercent: 110,
+    })
+    // Taxa fixa segue sem cdiPercent no histórico.
+    let f = add(withCdi(12), aporte('b', '2026-11-01', 1000, 1))
+    f = close(f)
+    expect(f.transactions[0].yields![0].cdiPercent).toBeUndefined()
   })
 })

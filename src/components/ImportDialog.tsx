@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Actions } from '../data/actions'
 import { faturaMonth } from '../utils/cards'
 import { activeCategories, categoryLabel, normalize } from '../utils/categories'
@@ -27,7 +27,33 @@ interface Props {
 const fingerprint = (date: string, amount: number, description: string) =>
   `${date}|${amount.toFixed(2)}|${normalize(description)}`
 
-export function ImportDialog({ data, actions, onClose }: Props) {
+/* Matches the .sheet-panel exit in index.css. */
+const EXIT_MS = 180
+
+export function ImportDialog({ data, actions, onClose: onClosed }: Props) {
+  /* The parent unmounts this the moment it is told to close, so the exit plays first and the
+     parent hears about it afterwards. */
+  const [shown, setShown] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number>()
+  const onClosedRef = useRef(onClosed)
+  onClosedRef.current = onClosed
+  const onClose = useCallback(() => {
+    if (closeTimer.current !== undefined) return
+    setClosing(true)
+    closeTimer.current = window.setTimeout(() => onClosedRef.current(), EXIT_MS)
+  }, [])
+
+  /* One frame after mounting, so the entrance has a starting point to transition from. */
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setShown(true))
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(closeTimer.current)
+    }
+  }, [])
+  const visible = shown && !closing
+
   const fileRef = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [income, setIncome] = useState(0)
@@ -93,6 +119,8 @@ export function ImportDialog({ data, actions, onClose }: Props) {
   const months = [...new Set(chosen.map((r) => monthFor(r.date)))].sort()
 
   const confirm = () => {
+    /* A second Enter during the exit must not import the same rows twice. */
+    if (closing) return
     const list: Transaction[] = chosen.map((r) => ({
       id: crypto.randomUUID(),
       kind: 'expense',
@@ -112,16 +140,21 @@ export function ImportDialog({ data, actions, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-40 bg-black/30 flex items-end sm:items-center justify-center p-0 sm:p-6 animate-fade-up"
-      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-6"
       role="presentation"
     >
+      <div
+        className="sheet-backdrop absolute inset-0 bg-black/30"
+        data-shown={visible}
+        onClick={onClose}
+        aria-hidden
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-title"
-        onClick={(e) => e.stopPropagation()}
-        className="card w-full sm:max-w-[760px] max-h-[92vh] sm:max-h-[85vh] flex flex-col rounded-b-none sm:rounded-2xl"
+        data-shown={visible}
+        className="sheet-panel relative card w-full sm:max-w-[760px] max-h-[92vh] sm:max-h-[85vh] flex flex-col rounded-b-none sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-line-soft">
           <div>

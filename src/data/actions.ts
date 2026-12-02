@@ -310,6 +310,12 @@ export const createActions = (repo: Repository, get: () => AppData) => {
       send([{ op: 'putSettings', value: { ...s, hiddenCategories: [...hidden] } }])
     },
 
+    /* CDI in % per year, used by investments that pay a % of it. 0 clears it. */
+    setCdiAnnual(value: number) {
+      const { cdiAnnual: _old, ...rest } = get().settings
+      send([{ op: 'putSettings', value: value > 0 ? { ...rest, cdiAnnual: value } : rest }])
+    },
+
     setBudget(categoryKey: string, limit: number) {
       const s = get().settings
       const budgets = { ...s.budgets }
